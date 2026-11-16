@@ -1,10 +1,10 @@
 
 import pandas as pd 
-from src.loaders.generic import xor_to_numeric
+from src.loaders.generic import encode_features, xor_to_numeric
 
 datapath = "./data/distance_based"
 
-def load_7z(target='Performance'):
+def load_7z(target='Performance', one_hot=False):
     targets = ['Performance', 'Size']
     df = pd.read_csv(datapath + "/7z/measurements.csv", sep=';')
     output = {}
@@ -13,12 +13,13 @@ def load_7z(target='Performance'):
     df = xor_to_numeric(df, 'Files', {f'Files_{i}': i for i in range(0, 101, 10)})
     df = df.loc[:,df.nunique() > 1]
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(targets, axis=1).columns.values.tolist()
-    output["data"] = df.drop(targets, axis=1).to_numpy()
+    features = encode_features(df.drop(targets, axis=1), one_hot)
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     return output
 
-def load_berkeleydbc():
+def load_berkeleydbc(one_hot=False):
     target = 'Performance'
     df = pd.read_csv(datapath + "/BerkeleyDBC/measurements.csv", sep=';')
     output = {}
@@ -26,12 +27,13 @@ def load_berkeleydbc():
     df = xor_to_numeric(df, 'PAGESIZE', {f'PS{i}K': i for i in [1, 4, 8, 16, 32]})   
     df = df.loc[:,df.nunique() > 1]
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(target, axis=1).columns.values.tolist()
-    output["data"] = df.drop(target, axis=1).to_numpy()
+    features = encode_features(df.drop(target, axis=1), one_hot)
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     return output
 
-def load_dune():
+def load_dune(one_hot=False):
     target = 'Performance'
     df = pd.read_csv(datapath + "/Dune/measurements.csv", sep=';')
     output = {}
@@ -40,12 +42,13 @@ def load_dune():
     df = xor_to_numeric(df, 'Cells', {f'pre_{i}': i for i in range(50, 56)})   
     df = df.loc[:,df.nunique() > 1]
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(target, axis=1).columns.values.tolist()
-    output["data"] = df.drop(target, axis=1).to_numpy()
+    features = encode_features(df.drop(target, axis=1), one_hot)
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     return output
 
-def load_hipacc():
+def load_hipacc(one_hot=False):
     target = 'Performance'
     df = pd.read_csv(datapath + "/Hipacc/measurements.csv", sep=';')
     output = {}
@@ -53,12 +56,13 @@ def load_hipacc():
     df = xor_to_numeric(df, 'pixelPerThread', {f'pixelPerThread_{i}': i for i in range(1, 5)})
     df = df.loc[:,df.nunique() > 1]
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(target, axis=1).columns.values.tolist()
-    output["data"] = df.drop(target, axis=1).to_numpy()
+    features = encode_features(df.drop(target, axis=1), one_hot)
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     return output
 
-def load_javagc():
+def load_javagc(one_hot=False):
     target = 'GC Time'
     df = pd.read_csv(datapath + "/JavaGC/measurements.csv", sep=';')
     output = {}
@@ -69,35 +73,38 @@ def load_javagc():
     df = xor_to_numeric(df, 'TenuredGenerationSizeSupplementDecay', {f'TenuredGenerationSizeSupplementDecay_{i}': i for i in [2, 4, 8, 16, 50, 70]})
     df = df.loc[:,df.nunique() > 1]
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(target, axis=1).columns.values.tolist()
-    output["data"] = df.drop(target, axis=1).to_numpy()
+    features = encode_features(df.drop(target, axis=1), one_hot)
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     return output
 
-def load_llvm():
+def load_llvm(one_hot=False):
     target = 'Performance'
     df = pd.read_csv(datapath + "/LLVM/measurements.csv", sep=';')
     output = {} 
     df = df.loc[:,df.nunique() > 1]
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(target, axis=1).columns.values.tolist()
-    output["data"] = df.drop(target, axis=1).to_numpy()
+    features = encode_features(df.drop(target, axis=1), one_hot)
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     return output
 
-def load_lrzip():
+def load_lrzip(one_hot=False):
     target = 'Performance'
     df = pd.read_csv(datapath + "/lrzip/measurements.csv", sep=';')
     output = {}
     df = xor_to_numeric(df, 'level', {f'level{i}': i for i in range(1, 10)})
     df = df.loc[:,df.nunique() > 1]
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(target, axis=1).columns.values.tolist()
-    output["data"] = df.drop(target, axis=1).to_numpy()
+    features = encode_features(df.drop(target, axis=1), one_hot)
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     return output
 
-def load_polly(target='Performance'):
+def load_polly(target='Performance', one_hot=False):
     targets = ['Performance', 'ElapsedTime']
     df = pd.read_csv(datapath + "/Polly/measurements.csv", sep=';')
     output = {}
@@ -107,12 +114,13 @@ def load_polly(target='Performance'):
     df = xor_to_numeric(df, 'pollydefaulttilesize', {f'pollydefaulttilesize_{i}': i for i in [4, 16, 64, 256, 1024]})
     df = df.loc[:,df.nunique() > 1]
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(targets, axis=1).columns.values.tolist()
-    output["data"] = df.drop(targets, axis=1).to_numpy()
+    features = encode_features(df.drop(targets, axis=1), one_hot)
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     return output
 
-def load_vp9(target='Size'):
+def load_vp9(target='Size', one_hot=False):
     targets = ['UserTime', 'ElapsedTime', 'Size', 'PSNR Avg', 'PSNR Ov']
     df = pd.read_csv(datapath + "/VP9/measurements.csv", sep=';')
     output = {}
@@ -123,12 +131,13 @@ def load_vp9(target='Size'):
     df = xor_to_numeric(df, 'lagInFrames', {f'lagInFrames_{i}': i for i in [0, 8, 16]})
     df = df.loc[:,df.nunique() > 1]
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(targets, axis=1).columns.values.tolist()
-    output["data"] = df.drop(targets, axis=1).to_numpy()
+    features = encode_features(df.drop(targets, axis=1), one_hot)
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     return output
 
-def load_x264():
+def load_x264(one_hot=False):
     target = 'Performance'
     df = pd.read_csv(datapath + "/x264/measurements.csv", sep=';')
     output = {}
@@ -136,8 +145,9 @@ def load_x264():
     df = xor_to_numeric(df, 'ref', {f'ref_{i}': i for i in [1, 5, 9]})  
     df = df.loc[:,df.nunique() > 1]
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(target, axis=1).columns.values.tolist()
-    output["data"] = df.drop(target, axis=1).to_numpy()
+    features = encode_features(df.drop(target, axis=1), one_hot)
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     return output
 

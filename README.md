@@ -10,6 +10,22 @@ All datasets, subgroup discovery methods and experiment scripts needed to replic
 
 The ```run.ipynb``` Jupyter Notebook can be used to try various subgroup discovery methods on the data used in the paper.
 
+The dataset loader returns numeric features by default. Set `one_hot=True` to
+expand each non-binary configuration option into 0/1 columns, one per observed
+value. Existing 0/1 features and the target values are preserved.
+
+```python
+from src.loaders.datasets import load
+
+data = load("distance_based", "7z", one_hot=True)
+# data["data"] contains the encoded features; data["feature_names"] names them.
+
+data = load("workload", "batik", kwargs={"workload": None}, one_hot=True)
+# Include all workloads, with their names encoded into separate columns.
+```
+
+The flag is also available on the individual distance-based and workload loaders.
+
 ## Folder Structure
 
 - *data*
@@ -28,6 +44,20 @@ The ```run.ipynb``` Jupyter Notebook can be used to try various subgroup discove
 ## Additional Results for RQ3
 
 We provide results for all methods compared in the paper on real-world data. As RSD optimizes for finding complementary sets of subgroups, we allow up to 15 subgroups for that method. For all other methods, we only provide the first 5 subgroups found.
+
+## RQ4: Feature Selection
+
+Run one method on one subject system with one seed:
+```
+python experiments/rq4/feature_selection.py distance_based LLVM --seed 0 --method sd_guided
+```
+Available methods: `linear`, `sd_guided`, `sd_guided_empty`, `stepwise`, `stepwise_empty`.
+
+Run all subject systems of a dataset on the cluster, then merge the results:
+```
+python scripts/job_submitter.py rq4/feature_selection distance_based -m sd_guided -r 100
+python scripts/concat_csvs.py results/RQ4
+```
 
 ## Hyperparameter Sensitivity
 

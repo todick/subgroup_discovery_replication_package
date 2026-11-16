@@ -23,7 +23,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument('experiment', type=str)
     parser.add_argument('dataset', type=str, choices=["distance_based", "fla", "workload", "pervolution", "linux"])
-    parser.add_argument('-m', '--method', type=str, default="syflow", choices=["dfs-mean", "beam-kl", "beam-mean", "rsd", "syflow", "cart"])
+    parser.add_argument('-m', '--method', type=str, default="syflow", choices=["dfs-mean", "beam-kl", "beam-mean", "rsd", "syflow", "cart", "linear", "sd_guided", "sd_guided_empty", "stepwise", "stepwise_empty"])
     parser.add_argument('-r', '--repetitions', type=int, default=100)
     parser.add_argument('-t', '--time', type=str, default="0-01:00:00")
     parser.add_argument('-c', '--casestudies', type=str, default=None)

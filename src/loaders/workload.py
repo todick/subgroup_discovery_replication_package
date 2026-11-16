@@ -1,5 +1,5 @@
 import pandas as pd 
-from src.loaders.generic import enum_to_numeric
+from src.loaders.generic import encode_features, enum_to_numeric
 
 datapath = "./data/workload"
 
@@ -8,7 +8,7 @@ def get_workload_names(name):
     workload = df['workload'].unique().tolist()
     return workload
 
-def load(name, target, workload=None):
+def load(name, target, workload=None, one_hot=False):
     sample = pd.read_csv(datapath + f"/{name}/sample.csv")
     for col in sample.columns:
         if sample[col].dtype == bool:
@@ -28,13 +28,15 @@ def load(name, target, workload=None):
     df = df.drop('config_id', axis=1)
     df = df[df['workload'].isin(workloads)]
     output = {}
-    df["workload"] = enum_to_numeric(df["workload"])
+    if not one_hot:
+        df["workload"] = enum_to_numeric(df["workload"])
+    features = encode_features(df.drop(target, axis=1), one_hot)
     output["target"] = df[target].to_numpy()
-    output["feature_names"] = df.drop(target, axis=1).columns.values.tolist()
-    output["data"] = df.drop(target, axis=1).to_numpy()
+    output["feature_names"] = features.columns.tolist()
+    output["data"] = features.to_numpy()
     output["target_name"] = target
     output["workloads"] = workloads
-    output["df"] = df
+    output["df"] = pd.concat([features, df[[target]]], axis=1) if one_hot else df
     return output
 
 selected_workloads = {
@@ -50,13 +52,13 @@ selected_workloads = {
 }
 
 loaders = {
-    "batik": lambda workload=selected_workloads["batik"]: load("batik", "time", workload),
-    "dconvert": lambda workload=selected_workloads["dconvert"]: load("dconvert", "time", workload),
-    "h2": lambda workload=selected_workloads["h2"]: load("h2", "throughput", workload),
-    "jump3r": lambda workload=selected_workloads["jump3r"]: load("jump3r", "time", workload),
-    "kanzi": lambda workload=selected_workloads["kanzi"]: load("kanzi", "time", workload),
-    "lrzip": lambda workload=selected_workloads["lrzip"]: load("lrzip", "time", workload),
-    "x264": lambda workload=selected_workloads["x264"]: load("x264", "time", workload),
-    "xz": lambda workload=selected_workloads["xz"]: load("xz", "time", workload),
-    "z3": lambda workload=selected_workloads["z3"]: load("z3", "time", workload)
+    "batik": lambda workload=selected_workloads["batik"], one_hot=False: load("batik", "time", workload, one_hot),
+    "dconvert": lambda workload=selected_workloads["dconvert"], one_hot=False: load("dconvert", "time", workload, one_hot),
+    "h2": lambda workload=selected_workloads["h2"], one_hot=False: load("h2", "throughput", workload, one_hot),
+    "jump3r": lambda workload=selected_workloads["jump3r"], one_hot=False: load("jump3r", "time", workload, one_hot),
+    "kanzi": lambda workload=selected_workloads["kanzi"], one_hot=False: load("kanzi", "time", workload, one_hot),
+    "lrzip": lambda workload=selected_workloads["lrzip"], one_hot=False: load("lrzip", "time", workload, one_hot),
+    "x264": lambda workload=selected_workloads["x264"], one_hot=False: load("x264", "time", workload, one_hot),
+    "xz": lambda workload=selected_workloads["xz"], one_hot=False: load("xz", "time", workload, one_hot),
+    "z3": lambda workload=selected_workloads["z3"], one_hot=False: load("z3", "time", workload, one_hot)
 }

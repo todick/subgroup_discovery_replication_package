@@ -174,3 +174,10 @@ fla/
 linux/
 **/[0-9]*.csv
 !**/[0-9][a-zA-Z]*.csv
+
+# Local beam-search documentation
+/beam_search_notes.txt
+
+# macOS and editor files
+.DS_Store
+.vscode/

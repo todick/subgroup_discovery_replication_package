@@ -1,6 +1,17 @@
 import pandas as pd
 datapath = "./data"
 
+def encode_features(df, one_hot=False):
+    """Optionally expand non-binary features into integer indicator columns.
+
+    Existing 0/1 features retain their names and values. Every observed value
+    of any other feature gets a column named ``<feature>_<value>``.
+    """
+    if not one_hot:
+        return df
+    columns = [col for col in df.columns if not df[col].isin([0, 1]).all()]
+    return pd.get_dummies(df, columns=columns, dtype=int)
+
 def xor_to_numeric(df, parent, mapping):
     cp = df.copy(True)
     cp[parent] = 0
@@ -72,4 +83,4 @@ def load_generic_X_y(path, sep=';'):
     output["feature_names"].remove("Performance")
     output["data"] = df.drop("Performance",axis=1).to_numpy()
     output["target_name"] = "Target"
-    return output    
+    return output
