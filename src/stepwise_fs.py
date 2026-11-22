@@ -16,7 +16,7 @@ def create_interaction_terms(
     selected_features: set[str],
     initial_features: set[str],
     forbidden_features: set[str],
-    interaction_threshold: int = 4,
+    interaction_threshold: int = 5,
 ) -> tuple[list[str], pd.DataFrame, pd.DataFrame, set[str]]:
     """Generate products using the supplied algorithm's interaction hierarchy.
 
@@ -97,7 +97,7 @@ def forward_selection(
     margin: float = 1e-2,
     threshold: float = 1e-2,
     random_seed: int = 42,
-    max_interaction_order: int = 4,
+    max_interaction_order: int = 5,
     start_empty: bool = True,
 ) -> tuple[set[str], pd.DataFrame, pd.DataFrame]:
     """Select main effects/products from an empty or original-feature model.
@@ -200,7 +200,7 @@ def stepwise_learning(
     train_df: pd.DataFrame,
     val_df: pd.DataFrame,
     target: str = "Performance",
-    max_interaction_order: int = 4,
+    max_interaction_order: int = 5,
     margin: float = 1e-2,
     threshold: float = 1e-2,
     random_seed: int = 42,

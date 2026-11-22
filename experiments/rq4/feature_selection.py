@@ -21,12 +21,13 @@ from sklearn.model_selection import train_test_split
 
 sys.path.insert(0, "./")
 
+from src.cart import fit_cart_model, predict_cart
 from src.loaders.datasets import load
 from src.sd_guided_fs import apply_selected_rules, build_sd_features
 from src.stepwise_fs import predict_stepwise, stepwise_learning
 
 # Plain name: start from all original features. "_empty" suffix: start from an empty model.
-METHODS = ["linear", "sd_guided", "sd_guided_empty", "stepwise", "stepwise_empty"]
+METHODS = ["linear", "sd_guided", "sd_guided_empty", "stepwise", "stepwise_empty", "cart"]
 
 # Every metric is computed on every split and saved as "<split>_<name>" (e.g. test_r2).
 # To add one, add a line here, e.g. "mae": mean_absolute_error (from sklearn.metrics).
@@ -35,13 +36,14 @@ METRICS = {
 }
 
 # Work-in-progress settings; move to src/config.py once they are final.
-SD_CONFIG = SimpleNamespace(alpha=0.5, ncutpoints=20, sd_depth=3, beam_width=20)
+SD_CONFIG = SimpleNamespace(alpha=0.5, ncutpoints=20, sd_depth=5, beam_width=40)
 SD_EPSILON = 0.01
 SD_N_SUBGROUPS = 5
 SD_TOP_K_PER_DIRECTION = 1
 STEPWISE_MARGIN = 0.01
 STEPWISE_THRESHOLD = 0.01
 STEPWISE_BACKWARD_PRUNING = False
+CART_MAX_DEPTH = 5  # fixed, not tuned
 
 
 # Each run_* function fits one method and returns:
@@ -140,6 +142,27 @@ def run_stepwise(splits, target, features, args, start_empty):
     return predictions, info, None
 
 
+def run_cart(splits, target, features, args):
+    model, details = fit_cart_model(
+        splits["train"], target, max_depth=CART_MAX_DEPTH, random_state=args.seed
+    )
+    predictions = {
+        name: predict_cart(df, model, details["feature_cols"]) for name, df in splits.items()
+    }
+    info = {
+        # A tree has no coefficients; model size is the features it splits on and its leaves.
+        "n_model_features": len(details["selected_features"]),
+        "selected_features": json.dumps(details["selected_features"]),
+        "max_depth": details["max_depth"],
+        "tree_depth": details["tree_depth"],
+        "num_leaves": details["num_leaves"],
+        "num_nodes": details["num_nodes"],
+        "min_samples_split": details["min_samples_split"],
+        "min_samples_leaf": details["min_samples_leaf"],
+    }
+    return predictions, info, None
+
+
 def compute_metrics(splits, predictions, target):
     """Score every split with every metric in METRICS."""
     scores = {}
@@ -156,7 +179,7 @@ if __name__ == "__main__":
     parser.add_argument('--seed', type=int, default=0)
     parser.add_argument('--method', type=str, default="sd_guided", choices=METHODS)
     parser.add_argument('--iterations', type=int, default=10)
-    parser.add_argument('--max_interaction_order', type=int, default=4)
+    parser.add_argument('--max_interaction_order', type=int, default=5)
     parser.add_argument('--target', type=str, default=None,
                         help="Override the measurement target; VP9 defaults to ElapsedTime")
     args = parser.parse_args()
@@ -190,6 +213,8 @@ if __name__ == "__main__":
         predictions, info, history = run_stepwise(splits, target, features, args, start_empty=False)
     elif args.method == "stepwise_empty":
         predictions, info, history = run_stepwise(splits, target, features, args, start_empty=True)
+    elif args.method == "cart":
+        predictions, info, history = run_cart(splits, target, features, args)
     runtime = time.perf_counter() - started
 
     row = {

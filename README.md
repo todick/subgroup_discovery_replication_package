@@ -51,7 +51,7 @@ Run one method on one subject system with one seed:
 ```
 python experiments/rq4/feature_selection.py distance_based LLVM --seed 0 --method sd_guided
 ```
-Available methods: `linear`, `sd_guided`, `sd_guided_empty`, `stepwise`, `stepwise_empty`.
+Available methods: `linear`, `sd_guided`, `sd_guided_empty`, `stepwise`, `stepwise_empty`, `cart`.
 
 Run all subject systems of a dataset on the cluster, then merge the results:
 ```
