@@ -3,6 +3,7 @@ import pysubgroup as ps
 import pandas as pd
 import numpy as np
 import warnings
+import re
 
 from collections import namedtuple
 from sklearn.preprocessing import StandardScaler
@@ -358,9 +359,7 @@ class QF_WKL(ps.BoundedInterestingnessMeasure):
         return QF_WKL.tpl(sg_size, sg_mean, sg_std, None)
     
 def replace_feature_names(rule,feature_names):
-    # replace X0<=... with feature_names[0]<=...
-    for i in reversed(range(len(feature_names))):
-        if "X"+str(i) in rule:
-            rule = rule.replace("X"+str(i),feature_names[i])
-    return rule
+    # Replace temporary identifiers once; real names such as X86 must stay intact.
+    names = {f"X{i}": name for i, name in enumerate(feature_names)}
+    return re.sub(r"\bX\d+\b", lambda match: names.get(match.group(0), match.group(0)), rule)
 
