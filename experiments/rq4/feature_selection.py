@@ -16,7 +16,7 @@ import numpy as np
 import pandas as pd
 from sklearn.dummy import DummyRegressor
 from sklearn.linear_model import LinearRegression
-from sklearn.metrics import r2_score
+from sklearn.metrics import mean_absolute_error, r2_score, root_mean_squared_error
 from sklearn.model_selection import train_test_split
 
 sys.path.insert(0, "./")
@@ -30,9 +30,11 @@ from src.stepwise_fs import predict_stepwise, stepwise_learning
 METHODS = ["linear", "sd_guided", "sd_guided_empty", "stepwise", "stepwise_empty", "cart"]
 
 # Every metric is computed on every split and saved as "<split>_<name>" (e.g. test_r2).
-# To add one, add a line here, e.g. "mae": mean_absolute_error (from sklearn.metrics).
+# To add another metric, import its function and register it here.
 METRICS = {
     "r2": r2_score,
+    "rmse": root_mean_squared_error,
+    "mae": mean_absolute_error,
 }
 
 # Work-in-progress settings; move to src/config.py once they are final.
