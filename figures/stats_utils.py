@@ -231,6 +231,12 @@ def _format_p(p):
     return "$<$0.001" if p < 0.001 else f"{p:.3f}"
 
 
+def _escape_header(name):
+    """Escape a column name for LaTeX. An underscore inside $...$ stays a subscript."""
+    parts = str(name).replace("%", "\\%").split("$")
+    return "$".join(part if i % 2 else part.replace("_", "\\_") for i, part in enumerate(parts))
+
+
 def write_stats_table(df, output_dir, name, title=None):
     """Write a family's results to <output_dir>/stats/<name>.{csv,tex} and print them."""
     out = Path(output_dir) / "stats"
@@ -243,7 +249,7 @@ def write_stats_table(df, output_dir, name, title=None):
             tex[col] = tex[col].map(_format_p)
         elif col == "significant":
             tex[col] = tex[col].map(lambda s: "\\checkmark" if s else "")
-    tex.columns = [str(c).replace("_", "\\_").replace("%", "\\%") for c in tex.columns]
+    tex.columns = [_escape_header(c) for c in tex.columns]
     tex.to_latex(
         out / f"{name}.tex",
         index=False,
