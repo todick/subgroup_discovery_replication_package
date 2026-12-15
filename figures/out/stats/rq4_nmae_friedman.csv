@@ -1,0 +1,2 @@
+test,n,k,statistic,p,kendall_w,mean \textsc{Linear},mean \textsc{Stepwise}$_\emptyset$,mean \textsc{SD-Guided}$_\emptyset$,rank \textsc{Linear},rank \textsc{Stepwise}$_\emptyset$,rank \textsc{SD-Guided}$_\emptyset$
+Friedman,16,3,14.625,0.0006671470977542673,0.45703125,27.2666387225785,13.25897057335984,10.399298810147087,2.75,1.8125,1.4375

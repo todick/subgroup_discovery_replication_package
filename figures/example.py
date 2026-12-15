@@ -2,6 +2,7 @@ import click
 import matplotlib.pyplot as plt
 import pandas as pd
 import seaborn as sns
+from matplotlib.ticker import MultipleLocator
 import sys
 sys.path.append("./")
 
@@ -9,14 +10,13 @@ import src.loaders.datasets as loaders
 from src.utils import reconstruct_subgroups_from_csv
 
 from plot_config import (
-    LABELFONTSIZE,
-    LEGENDFONTSIZE,
-    XLABELPAD,
-    YLABELPAD,
+    PAPER_LABELFONTSIZE,
+    PAPER_LEGENDFONTSIZE,
+    PAPER_TICKFONTSIZE,
+    TEXTWIDTH,
     init_plot_style,
+    save_paper_figure,
 )
-
-TICKFONTSIZE = 10
 init_plot_style(style="whitegrid", font_weight="normal", axes_linewidth=0.8)
 
 @click.group()
@@ -32,9 +32,9 @@ def plot_intro_example():
     results = pd.read_csv(f"results/RQ3/syflow/workload/subgroups/batik.csv")
     subgroups, rules = reconstruct_subgroups_from_csv(data, results)
 
-    plt.figure(figsize=(6, 1.45))
-    plt.xlabel("Execution time (s)", fontsize=LABELFONTSIZE, labelpad=XLABELPAD-1)
-    plt.ylabel("Density", fontsize=LABELFONTSIZE, labelpad=YLABELPAD-1)
+    plt.figure(figsize=(TEXTWIDTH, 0.7))
+    plt.xlabel("Execution time (s)", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
+    plt.ylabel("Density", fontsize=PAPER_LABELFONTSIZE, labelpad=3)
     
     plt.gca().spines['top'].set_visible(False)
     plt.gca().spines['right'].set_visible(False)
@@ -71,24 +71,27 @@ def plot_intro_example():
     sns.kdeplot(data["target"][subgroups[3]], color=color_subspace1, linewidth=0.1, label="Subspace 1", fill=True, alpha=0.45, bw_adjust=bw_sub1)
     sns.kdeplot(data["target"][subgroups[1]], color=color_subspace2, linewidth=0.1, label="Subspace 2", fill=True, alpha=0.45, bw_adjust=bw_sub2)
     
-    plt.tick_params(axis="x", labelsize=TICKFONTSIZE, bottom=True, width=0.7, length=3)
-    plt.tick_params(axis="y", labelsize=TICKFONTSIZE, left=True, width=0.7, length=3)
-    plt.xticks(fontsize=8)
-    plt.yticks(fontsize=8)
+    plt.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, bottom=True, width=0.7, length=3, pad=2)
+    plt.tick_params(axis="y", labelsize=PAPER_TICKFONTSIZE, left=True, width=0.7, length=3, pad=2)
     
-    # Legend centered above the plot
+    # Execution time starts at 0, so the distance of the peaks from zero is visible
+    ax.set_xlim(left=0)
+    ax.xaxis.set_major_locator(MultipleLocator(2))
+
+    # Legend to the right of the plot
     plt.legend(
-        fontsize=LEGENDFONTSIZE,
-        loc="upper center",
-        bbox_to_anchor=(0.5, 1.2),
-        ncol=3,
+        fontsize=PAPER_LEGENDFONTSIZE,
+        loc="center left",
+        bbox_to_anchor=(1.01, 0.5),
+        ncol=1,
         edgecolor="white",
         frameon=False,
         handletextpad=0.6,
         handlelength=1.0,
-        borderaxespad=0.2,
+        borderaxespad=0,
+        labelspacing=0.3,
     )
-    plt.savefig("figures/out/intro_example.pdf", bbox_inches="tight")
+    save_paper_figure(plt.gcf(), "figures/out/intro_example.pdf")
 
 if __name__ == "__main__":
     cli()

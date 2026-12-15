@@ -17,6 +17,40 @@ XLABELPAD = 6
 YLABELPAD = 6
 MARKERLINEWIDTH = 0.7
 
+# Single-column paper layout (ACM TOSEM, acmsmall): \textwidth = 395.8225pt.
+# Figures in the paper are created at this width and included with
+# width=\linewidth, so the font sizes below are the sizes in print
+# (body text: 10pt, captions: 9pt).
+TEXTWIDTH = 395.8225 / 72.27  # inches
+# Two figures side by side, each in a minipage of 0.485\linewidth
+HALF_TEXTWIDTH = 0.485 * TEXTWIDTH
+# Flat figures that do not need the full width (included with width=0.7\linewidth)
+REDUCED_TEXTWIDTH = 0.7 * TEXTWIDTH
+PAPER_LABELFONTSIZE = 9
+PAPER_TICKFONTSIZE = 8
+PAPER_LEGENDFONTSIZE = 8
+PAPER_ANNOTFONTSIZE = 7
+PAPER_PAD_INCHES = 0.01
+
+
+def save_paper_figure(fig, path, width=TEXTWIDTH, max_iterations=8, tolerance=0.002):
+    """Save a figure so that its tightly cropped PDF is exactly `width` inches wide.
+
+    `bbox_inches="tight"` crops unused margins, so a figure created at the text
+    width ends up narrower and is scaled up by LaTeX (enlarging all fonts). This
+    adjusts the figure width (keeping its height) until the cropped output matches
+    `width`, so that the figure can be included at scale 1.
+    """
+    height = fig.get_size_inches()[1]
+    for _ in range(max_iterations):
+        fig.canvas.draw()
+        bbox = fig.get_tightbbox(fig.canvas.get_renderer())
+        actual = bbox.width + 2 * PAPER_PAD_INCHES
+        if abs(actual - width) < tolerance:
+            break
+        fig.set_size_inches(fig.get_size_inches()[0] * width / actual, height)
+    fig.savefig(path, bbox_inches="tight", pad_inches=PAPER_PAD_INCHES, dpi=300, format="pdf")
+
 # System name mappings for LaTeX formatting
 system_names = {
     "batik": "\\textsc{batik}",
@@ -52,8 +86,12 @@ def init_plot_style(style="whitegrid", font_weight="bold", axes_linewidth=0.5):
     plt.rcParams.update({
         "text.usetex": True,
         "font.family": "serif",
-        "font.serif": ["Times New Roman"],
-        "text.latex.preamble": "\\usepackage{mathptmx} \\usepackage{eucal} \\usepackage{newtxtext, newtxmath}",
+        "font.serif": ["Linux Libertine O"],
+        # Same fonts as the acmart class used by the paper (Libertine + newtxmath).
+        "text.latex.preamble": (
+            "\\usepackage[T1]{fontenc} \\usepackage[tt=false]{libertine} "
+            "\\usepackage[libertine]{newtxmath} \\providecommand{\\CMcal}{\\mathcal}"
+        ),
         "mathtext.fontset": "cm",
         "axes.labelsize": LABELFONTSIZE,
         "axes.linewidth": axes_linewidth,

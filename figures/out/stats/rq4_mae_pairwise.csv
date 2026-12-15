@@ -1,0 +1,4 @@
+method_a,method_b,n,statistic,p,rank_biserial,p_holm,significant
+\textsc{Linear},\textsc{Stepwise}$_\emptyset$,16,3.0,0.000152587890625,0.9558823529411765,0.000457763671875,True
+\textsc{Linear},\textsc{SD-Guided}$_\emptyset$,16,3.0,0.000152587890625,0.9558823529411765,0.000457763671875,True
+\textsc{Stepwise}$_\emptyset$,\textsc{SD-Guided}$_\emptyset$,16,33.0,0.07391357421875,0.5147058823529411,0.07391357421875,False

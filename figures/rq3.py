@@ -22,6 +22,11 @@ from plot_config import (
     LABELFONTSIZE,
     TICKFONTSIZE,
     XLABELPAD,
+    PAPER_ANNOTFONTSIZE,
+    PAPER_LABELFONTSIZE,
+    PAPER_TICKFONTSIZE,
+    TEXTWIDTH,
+    save_paper_figure,
     system_names,
     init_plot_style,
     load_experiment_results,
@@ -217,8 +222,8 @@ def plot_distributional_characteristics(method):
                 }, index=[0])], ignore_index=True)
         df = pd.read_csv("results/RQ3/syflow/distributional_characteristics.csv")
 
-        fig = plt.figure(figsize=(6, 1.7))
-        gs = gridspec.GridSpec(2, 2, width_ratios=[2.5, 1], height_ratios=[1, 1], wspace=0.2, hspace=1.1)
+        fig = plt.figure(figsize=(TEXTWIDTH, 1.25))
+        gs = gridspec.GridSpec(2, 2, width_ratios=[2, 1], height_ratios=[1, 1], wspace=0.08, hspace=0.9)
 
         ax1 = fig.add_subplot(gs[0, 0])
         base_color = sns.color_palette(COLOR_PALETTE)[0]
@@ -233,11 +238,11 @@ def plot_distributional_characteristics(method):
             edgecolor=edge_color,
             linewidth=0.7,
         )
-        ax1.set_xlabel(r"Relative Mean Shift", fontsize=LABELFONTSIZE-2, labelpad=XLABELPAD-1)
+        ax1.set_xlabel(r"Relative Mean Shift", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
         ax1.set_ylabel("")
         ax1.set_yticks([])
         ax1.set_xlim(-0.8, 0.8)
-        ax1.tick_params(axis="x", labelsize=TICKFONTSIZE-2, bottom=True, width=0.7, length=3)
+        ax1.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, bottom=True, width=0.7, length=3, pad=2)
         ax1.spines["top"].set_visible(False)
         ax1.spines["right"].set_visible(False)
         ax1.spines["left"].set_visible(False)
@@ -247,7 +252,7 @@ def plot_distributional_characteristics(method):
         for p in ax1.patches:
             if p.get_height() > 0:
                 ax1.text(p.get_x() + p.get_width() / 2, p.get_height() + 0.7,
-                        f'{int(p.get_height())}', ha='center', va='bottom', fontsize=10)
+                        f'{int(p.get_height())}', ha='center', va='bottom', fontsize=PAPER_ANNOTFONTSIZE)
 
         ax2 = fig.add_subplot(gs[1, 0])
         sns.histplot(
@@ -260,10 +265,10 @@ def plot_distributional_characteristics(method):
             edgecolor=edge_color,
             linewidth=0.7,
         )
-        ax2.set_xlabel(r"Relative Standard Deviation", fontsize=LABELFONTSIZE-2, labelpad=XLABELPAD-1)
+        ax2.set_xlabel(r"Relative Standard Deviation", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
         ax2.set_ylabel("")
         ax2.set_yticks([])
-        ax2.tick_params(axis="x", labelsize=TICKFONTSIZE-2, bottom=True, width=0.7, length=3)
+        ax2.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, bottom=True, width=0.7, length=3, pad=2)
         ax2.spines["top"].set_visible(False)
         ax2.spines["right"].set_visible(False)
         ax2.spines["left"].set_visible(False)
@@ -273,7 +278,7 @@ def plot_distributional_characteristics(method):
         for p in ax2.patches:
             if p.get_height() > 0:
                 ax2.text(p.get_x() + p.get_width() / 2, p.get_height() + 0.7,
-                        f'{int(p.get_height())}', ha='center', va='bottom', fontsize=10)
+                        f'{int(p.get_height())}', ha='center', va='bottom', fontsize=PAPER_ANNOTFONTSIZE)
 
         ax3 = fig.add_subplot(gs[:, 1])
         sns.histplot(
@@ -291,7 +296,7 @@ def plot_distributional_characteristics(method):
         ax3.set_ylabel("")
         ax3.set_yticks([])
         # align at top right corner
-        ax3.tick_params(axis="x", labelsize=TICKFONTSIZE-2, rotation=45, bottom=True, width=0.7, length=3, pad=2)
+        ax3.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, rotation=0, bottom=True, width=0.7, length=3, pad=2)
         ax3.spines["top"].set_visible(False)
         ax3.spines["right"].set_visible(False)
         ax3.spines["left"].set_visible(False)
@@ -301,8 +306,8 @@ def plot_distributional_characteristics(method):
         for p in ax3.patches:
             if p.get_height() > 0:
                 ax3.text(p.get_x() + p.get_width() / 2, p.get_height() + 0.7,
-                        f'{int(p.get_height())}', ha='center', va='bottom', fontsize=10)
-        plt.savefig("figures/out/rq3_distributional_characteristics.pdf", bbox_inches='tight', dpi=300)
+                        f'{int(p.get_height())}', ha='center', va='bottom', fontsize=PAPER_ANNOTFONTSIZE)
+        save_paper_figure(fig, "figures/out/rq3_distributional_characteristics.pdf")
 
 if __name__ == "__main__":
     cli()

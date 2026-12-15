@@ -1,35 +1,7 @@
-"""RQ4 figures, table and statistical tests: test R², model size, RMSE and MAE for each method.
-
-Run from the repository root after merging the per-seed results:
-
-    python scripts/concat_csvs.py results/RQ4
-    python figures/rq4.py plot-each-metric   # one figure per metric, both datasets
-    python figures/rq4.py plot-metrics       # all four metrics in one figure per dataset
-    python figures/rq4.py table              # test R² and # terms per system, for the paper
-    python figures/rq4.py stats              # Friedman and pairwise Wilcoxon tests per metric
-
-plot-each-metric writes figures/out/rq4_<metric>.pdf: one panel per subject system
-(distance_based first, then workload), plus an Average panel over all systems for R² and
-# Terms (leaves for CART), with one box per method over the seeds. In the R² figure Linear is a dashed
-line at its median rather than a box, so the axes zoom in on the selection methods; when
-it falls below that range, its median is printed at the bottom of the panel.
-plot-metrics writes figures/out/rq4_<dataset>.pdf with one row per system and one column
-per metric. All metrics are on the test split. Like the other figures that use
-load_experiment_results, both leave out lrzip (both datasets) and x264 (distance_based).
-
-table and stats cover the comparison in Section 4.3 of the paper (COMPARED_METHODS): Linear,
-CART, and stepwise and SD-guided selection from an empty model. Model size is the number of
-terms; for CART, the number of leaves. table writes figures/out/rq4_table.tex, a tabular with
-test R² and # terms (mean over each system's splits) and an Average row over the systems, and
-figures/out/rq4_per_system.csv with the mean and standard deviation of every metric. RMSE and
-MAE get no average, as they are in each system's own units. stats follows the RQ1-RQ2 protocol
-in stats_utils: each system's mean over its splits is one block, compared with a Friedman test
-and pairwise Wilcoxon signed-rank tests (Holm), written to
-figures/out/stats/rq4_<metric>_{friedman,pairwise}.{csv,tex}.
-"""
-
 from math import ceil
 from pathlib import Path
+
+import sys
 
 import click
 import matplotlib.pyplot as plt
@@ -50,7 +22,11 @@ from plot_config import (
     init_plot_style,
     load_experiment_results,
 )
+from plot_config import system_names
 from stats_utils import compare_methods, write_stats_table
+
+sys.path.insert(0, "./")
+from src.loaders.datasets import load as load_dataset  # noqa: E402
 
 init_plot_style(style="whitegrid", font_weight="bold", axes_linewidth=0.5)
 
@@ -75,7 +51,7 @@ METRICS = [
     ("test_mae", "MAE", "mae", False),
 ]
 # The comparison in Section 4.3 of the paper, used by `table` and `stats`.
-COMPARED_METHODS = ["linear", "cart", "stepwise_empty", "sd_guided_empty"]
+COMPARED_METHODS = ["linear", "stepwise_empty", "sd_guided_empty"]
 # The paper describes only the empty-start variants, so its table names them without the subscript.
 TABLE_NAMES = {
     **METHOD_NAMES,
@@ -84,10 +60,13 @@ TABLE_NAMES = {
 }
 # Tables 1 and 2 of the paper list the workload systems first.
 TABLE_DATASETS = ["workload", "distance_based"]
-# (result column, header, decimals, best). The best value in each row, as printed, is bold.
+# (result column, header, decimals, best). Cells are shaded by their rank within the row.
+# RMSE and MAE are normalized by the system's mean performance (in %), so they can be averaged.
 TABLE_COLUMNS = [
     ("test_r2", "$R^2$", 2, max),
-    ("terms", "\\#Terms", 1, min),
+    ("test_nrmse", "RMSE", 2, min),
+    ("test_nmae", "MAE", 2, min),
+    ("terms", "\\#Terms", 2, min),
 ]
 # (result column, name, file name part, higher is better, comparable across systems).
 # RMSE and MAE are in each system's own units, so their stats show mean ranks but no means.
@@ -96,6 +75,8 @@ STATS_METRICS = [
     ("terms", "# terms", "terms", False, True),
     ("test_rmse", "RMSE", "rmse", False, False),
     ("test_mae", "MAE", "mae", False, False),
+    ("test_nrmse", "normalized RMSE", "nrmse", False, True),
+    ("test_nmae", "normalized MAE", "nmae", False, True),
 ]
 AVERAGE_LABEL = "\\textit{Average}"
 REFERENCE_LINE = dict(linestyle=(0, (3, 2)), linewidth=1.2, alpha=0.8)
@@ -107,6 +88,28 @@ output_dir = Path("figures/out")
 def get_output_path(filename):
     output_dir.mkdir(parents=True, exist_ok=True)
     return output_dir / filename
+
+
+def mean_performance(dataset, casestudy, target):
+    """Mean measured performance over all configurations of a system, as the RQ4 experiments load it."""
+    raw_names = {latex: raw for raw, latex in system_names.items()}
+    data = load_dataset(dataset, raw_names[casestudy])
+    if data["target_name"] != target:  # e.g. VP9, where the experiments override the default target
+        data = load_dataset(dataset, raw_names[casestudy], kwargs={"target": target})
+    return float(np.mean(data["target"]))
+
+
+def add_normalized_errors(df):
+    """RMSE and MAE in % of the system's mean performance, so they are comparable across systems."""
+    systems = df[["dataset", "casestudy", "target"]].drop_duplicates()
+    means = {
+        (dataset, casestudy): mean_performance(dataset, casestudy, target)
+        for dataset, casestudy, target in systems.itertuples(index=False)
+    }
+    scale = df.apply(lambda row: 100 / means[(row["dataset"], row["casestudy"])], axis=1)
+    df["test_nrmse"] = df["test_rmse"] * scale
+    df["test_nmae"] = df["test_mae"] * scale
+    return df
 
 
 def load_results(dataset, methods=METHODS):
@@ -308,10 +311,10 @@ def plot_overview(df, dataset):
 
 
 def load_compared():
-    """Results of COMPARED_METHODS on both datasets."""
+    """Results of COMPARED_METHODS on both datasets, with normalized RMSE and MAE."""
     frames = [load_results(dataset, COMPARED_METHODS) for dataset in DATASETS]
     frames = [frame for frame in frames if not frame.empty]
-    return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+    return add_normalized_errors(pd.concat(frames, ignore_index=True)) if frames else pd.DataFrame()
 
 
 def per_system_means(df, column, methods):
@@ -320,23 +323,29 @@ def per_system_means(df, column, methods):
     return means.reindex(columns=methods)
 
 
+# Shading by rank within a row: the best value is bold on HeatCell, the second best on a lighter
+# HeatCell, the rest stays white. Ties share a rank. HeatCell is defined in the paper (colortbl).
+RANK_SHADES = {1: 100, 2: 35}
+
+
 def format_cells(values, decimals, best):
-    """Print one row's values by method. The best value as printed is bold, every one of them on a tie."""
+    """Print one row's values by method, shaded by their rank among the values as printed."""
     printed = {method: f"{value:.{decimals}f}" for method, value in values.items() if pd.notna(value)}
-    target = best(float(text) for text in printed.values()) if printed else None
+    distinct = sorted({float(text) for text in printed.values()}, reverse=best is max)
     cells = {}
     for method in values.index:
         if method not in printed:
             cells[method] = "--"
-        elif float(printed[method]) == target:
-            cells[method] = f"\\textbf{{{printed[method]}}}"
-        else:
-            cells[method] = printed[method]
+            continue
+        rank = distinct.index(float(printed[method])) + 1
+        text = f"\\textbf{{{printed[method]}}}" if rank == 1 else printed[method]
+        shade = RANK_SHADES.get(rank)
+        cells[method] = f"\\cellcolor{{HeatCell!{shade}}}{text}" if shade else text
     return cells
 
 
 def write_table(df):
-    """Tabular with test R² and # terms per system and method, then an Average row over the systems."""
+    """Tabular with test R², RMSE, MAE and # terms per system and method, then an Average row over the systems."""
     methods = [method for method in COMPARED_METHODS if (df["method"] == method).any()]
     means = {column: per_system_means(df, column, methods) for column, *_ in TABLE_COLUMNS}
     # Each system weighs the same in the Average; only systems with results for every method count.
@@ -373,7 +382,7 @@ def write_table(df):
 
 def write_per_system_csv(df):
     """Mean and standard deviation over each system's splits, for every metric and method."""
-    columns = ["test_r2", "test_rmse", "test_mae", "terms"]
+    columns = ["test_r2", "test_rmse", "test_mae", "test_nrmse", "test_nmae", "terms"]
     groups = df.groupby(["dataset", "casestudy", "method"])
     summary = groups[columns].agg(["mean", "std"])
     summary.columns = [f"{column}_{stat}" for column, stat in summary.columns]
@@ -438,7 +447,7 @@ def plot_metrics():
 
 @cli.command("table")
 def table_command():
-    """Test R² and # terms per system for the paper, and every metric per system as CSV."""
+    """Test R², RMSE, MAE and # terms per system for the paper, and every metric per system as CSV."""
     df = load_compared()
     if not df.empty:
         write_table(df)

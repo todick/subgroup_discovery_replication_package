@@ -17,7 +17,15 @@ from plot_config import (
     XLABELPAD,
     YLABELPAD,
     MARKERLINEWIDTH,
+    PAPER_ANNOTFONTSIZE,
+    PAPER_LABELFONTSIZE,
+    PAPER_LEGENDFONTSIZE,
+    PAPER_TICKFONTSIZE,
+    HALF_TEXTWIDTH,
+    REDUCED_TEXTWIDTH,
+    TEXTWIDTH,
     init_plot_style,
+    save_paper_figure,
     load_experiment_results,
     darken_color,
     set_scatter_edgecolors
@@ -90,6 +98,10 @@ def load_experiment_results_multi_method(experiment_path, methods = ["syflow", "
         return pd.DataFrame()
     return pd.concat(frames, ignore_index=True)
 
+# Heights of the flat #predicates and distributions figures (inches, before tight cropping)
+DISTRIBUTIONS_HEIGHT = 1.25
+PREDICATES_HEIGHT = 1.4
+
 @click.group()
 def cli():
     configure_plot_settings(full_mode=False)
@@ -133,9 +145,13 @@ def plot_number_of_subgroups(full_mode):
 
     if full_mode:
         fig_width = max(8.5, 5.5 + 0.45 * legend_entries)
+        fig_height = 0.8 * len(method_names) + 0.25 * max(0, legend_rows - 1)
+        label_fs, tick_fs, legend_fs, annot_fs, method_fs = LABELFONTSIZE, TICKFONTSIZE, LEGENDFONTSIZE, TICKFONTSIZE - 1, LABELFONTSIZE - 4
     else:
-        fig_width = 6.5
-    fig_height = 0.8 * len(method_names) + 0.25 * max(0, legend_rows - 1)
+        # Single-column paper layout
+        fig_width = TEXTWIDTH
+        fig_height = 0.55 * len(method_names) + 0.35
+        label_fs, tick_fs, legend_fs, annot_fs, method_fs = PAPER_LABELFONTSIZE, PAPER_TICKFONTSIZE, PAPER_LEGENDFONTSIZE, PAPER_ANNOTFONTSIZE - 1, PAPER_TICKFONTSIZE
 
     # Create a figure with subplots for each method
     fig, axes = plt.subplots(len(method_names), 1, figsize=(fig_width, fig_height), sharex=True, sharey=True)
@@ -170,7 +186,7 @@ def plot_number_of_subgroups(full_mode):
             gap=0.4,
             width=0.85,
             linewidth=MARKERLINEWIDTH,
-            flierprops=dict(marker="o", markersize=3, markeredgewidth=0.5),
+            flierprops=dict(marker="o", markersize=3 if full_mode else 2, markeredgewidth=0.5),
             boxprops=dict(edgecolor="black"),
         )
         
@@ -208,10 +224,10 @@ def plot_number_of_subgroups(full_mode):
         ax.set_yticks([0, 0.333, 0.666, 1.0])
         ax.set_yticklabels([0, "", "", 1])
         
-        ax.set_xlabel(r"\# Seeded Subspaces", fontsize=LABELFONTSIZE, labelpad=XLABELPAD)
-        ax.set_ylabel(method, fontsize=LABELFONTSIZE-4, labelpad=YLABELPAD)
-        ax.tick_params(axis="x", labelsize=TICKFONTSIZE, bottom=True, width=0.5, length=3)
-        ax.tick_params(axis="y", labelsize=TICKFONTSIZE, left=True, width=0.5, length=3)
+        ax.set_xlabel(r"\# Seeded Subspaces", fontsize=label_fs, labelpad=XLABELPAD if full_mode else 2)
+        ax.set_ylabel(method, fontsize=method_fs, labelpad=YLABELPAD if full_mode else 3)
+        ax.tick_params(axis="x", labelsize=tick_fs, bottom=True, width=0.5, length=3, pad=2)
+        ax.tick_params(axis="y", labelsize=tick_fs, left=True, width=0.5, length=3, pad=2)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
         ax.spines["left"].set_color("black")
@@ -245,7 +261,7 @@ def plot_number_of_subgroups(full_mode):
                     x_pos = x_base + offset
                     ax.text(
                         x_pos, 1.0 + 0.01, f"\\textbf{{{count_at_cap:.0f}}}",
-                        ha="center", va="bottom", fontsize=TICKFONTSIZE-1, color=sns.color_palette(COLOR_PALETTE, 15)[k]
+                        ha="center", va="bottom", fontsize=annot_fs, color=sns.color_palette(COLOR_PALETTE, 15)[k]
                     )
                 else:
                     subset = method_df[(method_df["n_groups"] == n_groups) & (method_df["casestudy"] == casestudy)]
@@ -256,7 +272,7 @@ def plot_number_of_subgroups(full_mode):
                         x_pos = x_base + offset
                         ax.text(
                             x_pos, 1.0 + 0.01, f"\\textbf{{{count_at_cap}}}",
-                            ha="center", va="bottom", fontsize=TICKFONTSIZE-1, color=sns.color_palette(COLOR_PALETTE, 15)[k]
+                            ha="center", va="bottom", fontsize=annot_fs, color=sns.color_palette(COLOR_PALETTE, 15)[k]
                         )
         ax.legend_.remove()
 
@@ -271,11 +287,11 @@ def plot_number_of_subgroups(full_mode):
         handles,
         labels,
         title="",
-        fontsize=LEGENDFONTSIZE,
+        fontsize=legend_fs,
         title_fontsize=LEGENDTITLEFONTSIZE,
-        loc="upper center",
+        loc="upper center" if full_mode else "lower center",
         ncol=legend_cols,
-        bbox_to_anchor=(0.5, 1.02 + 0.05 * (legend_rows - 1)),
+        bbox_to_anchor=(0.5, 1.02 + 0.05 * (legend_rows - 1)) if full_mode else (0.5, 0.985),
         edgecolor="white",
         # decrease width of boxes in legend
         handletextpad=0.3,
@@ -283,12 +299,17 @@ def plot_number_of_subgroups(full_mode):
         columnspacing=1.4,
         handlelength=0.7,
     )
-    fig.text(
-        0.035, 0.5, "Mean F1 Score", ha="center", va="center", rotation=90,
-        fontsize=LABELFONTSIZE, color="black"
-    )
-    plt.subplots_adjust(top=max(0.72, 0.90 - 0.08 * (legend_rows - 1)), hspace=0.55)
-    plt.savefig(get_output_path("rq1_number_of_subgroups.pdf"), dpi=300, bbox_inches="tight", format="pdf")
+    if full_mode:
+        fig.text(
+            0.035, 0.5, "Mean F1 Score", ha="center", va="center", rotation=90,
+            fontsize=label_fs, color="black"
+        )
+        plt.subplots_adjust(top=max(0.72, 0.90 - 0.08 * (legend_rows - 1)), hspace=0.55)
+        plt.savefig(get_output_path("rq1_number_of_subgroups.pdf"), dpi=300, bbox_inches="tight", format="pdf")
+    else:
+        plt.subplots_adjust(left=0.1, right=0.99, top=0.93, bottom=0.1, hspace=0.5)
+        fig.supylabel("Mean F1 Score", fontsize=label_fs, x=0.0)
+        save_paper_figure(fig, get_output_path("rq1_number_of_subgroups.pdf"))
 
 @cli.command()
 @click.option("--full", "full_mode", is_flag=True, default=False, help="Enable full mode: include CART and plot all subject systems.")
@@ -328,6 +349,8 @@ def plot_distributions(full_mode):
         "\\textsc{LLVM}",
         "\\textsc{VP9}",
         "\\textsc{xz}",
+        "\\textsc{Polly}",  # only Syflow identifies the subspaces
+        "\\textsc{kanzi}",  # beam search and DFS outperform Syflow
     ]
     if full_mode:
         available_systems = sorted(df_all["casestudy"].unique())
@@ -358,13 +381,20 @@ def plot_distributions(full_mode):
     if full_mode:
         n_cols = min(4, n_panels)
     else:
-        n_cols = n_panels
+        n_cols = n_panels  # one flat row
     n_rows = int(np.ceil(n_panels / n_cols))
 
-    panel_width = 1.3
-    panel_height = 1.5
-    fig_width = max(5.8, n_cols * panel_width + 0.9)
-    fig_height = max(2.2, n_rows * panel_height + 0.6)
+    if full_mode:
+        panel_width = 1.3
+        panel_height = 1.5
+        fig_width = max(5.8, n_cols * panel_width + 0.9)
+        fig_height = max(2.2, n_rows * panel_height + 0.6)
+        label_fs, tick_fs, xtick_fs = LABELFONTSIZE, TICKFONTSIZE, TICKFONTSIZE - 2
+    else:
+        # Flat row at the full text width
+        fig_width = TEXTWIDTH
+        fig_height = DISTRIBUTIONS_HEIGHT
+        label_fs, tick_fs, xtick_fs = PAPER_TICKFONTSIZE, PAPER_TICKFONTSIZE - 1, PAPER_TICKFONTSIZE - 1
 
     fig, axes = plt.subplots(n_rows, n_cols, figsize=(fig_width, fig_height), sharey=False)
     axes = np.atleast_1d(axes).flatten()
@@ -401,13 +431,13 @@ def plot_distributions(full_mode):
 
         col_names = heatmap_data.columns.tolist()
         xtick_labels = [dist_symbols.get(dist, dist) for dist in col_names]
-        ax.set_yticklabels(method_names if show_ylabels else [], fontsize=TICKFONTSIZE, rotation=0)
-        ax.set_xticklabels(xtick_labels, fontsize=TICKFONTSIZE-2, rotation=0, ha='center')
+        ax.set_yticklabels(method_names if show_ylabels else [], fontsize=tick_fs, rotation=0)
+        ax.set_xticklabels(xtick_labels, fontsize=xtick_fs, rotation=0, ha='center')
         ax.tick_params(axis='x', pad=0)
         ax.tick_params(axis='y', pad=0)
         ax.set_xlabel("")
-        ax.set_ylabel("Method" if show_ylabels else "", fontsize=LABELFONTSIZE, labelpad=YLABELPAD)
-        ax.set_title(title, fontsize=LABELFONTSIZE, pad=4)
+        ax.set_ylabel("Method" if show_ylabels and full_mode else "", fontsize=label_fs, labelpad=YLABELPAD)
+        ax.set_title(title, fontsize=label_fs, pad=3)
         return heatmap
 
     heatmap_obj = None
@@ -450,21 +480,34 @@ def plot_distributions(full_mode):
         empty_ax.set_visible(False)
     
     # Add a single colorbar to the right of all plots
+    if not full_mode:
+        plt.subplots_adjust(left=0.09, right=0.92, top=0.9, bottom=0.1, wspace=0.06)
     if heatmap_obj is not None:
-        cbar_ax = fig.add_axes([0.905, 0.18, 0.015, 0.68])
+        if full_mode:
+            cbar_ax = fig.add_axes([0.905, 0.18, 0.015, 0.68])
+        else:
+            # Align the colorbar with the heatmaps (square cells shrink the axes)
+            fig.canvas.draw()
+            boxes = [ax.get_position() for ax in axes[:n_panels]]
+            x1 = max(box.x1 for box in boxes)
+            y0, y1 = min(box.y0 for box in boxes), max(box.y1 for box in boxes)
+            cbar_ax = fig.add_axes([x1 + 0.03, y0, 0.025, y1 - y0])
         cbar = fig.colorbar(heatmap_obj.collections[0], cax=cbar_ax)
-        cbar.set_label("\\% Identified", fontsize=LABELFONTSIZE)
+        cbar.set_label("\\% Identified", fontsize=label_fs)
         # Set equidistant ticks at regular intervals
-        cbar.set_ticks([0, 20, 40, 60, 80, 100])
-        cbar.ax.tick_params(length=3, width=0.5, labelsize=TICKFONTSIZE-2, right=True)
+        cbar.set_ticks([0, 20, 40, 60, 80, 100] if full_mode else [0, 50, 100])
+        cbar.ax.tick_params(length=3 if full_mode else 2, width=0.5, labelsize=TICKFONTSIZE-2 if full_mode else PAPER_TICKFONTSIZE, right=True, pad=2)
         cbar.outline.set_visible(False)
         # Add right spine to colorbar
         cbar.ax.spines['right'].set_visible(True)
         cbar.ax.spines['right'].set_color('black')
         cbar.ax.spines['right'].set_linewidth(0.5)
     
-    plt.subplots_adjust(left=0.08, right=0.88, top=0.92, bottom=0.14, wspace=0.08, hspace=0.55)
-    plt.savefig(get_output_path("rq1_distributions.pdf"), dpi=300, bbox_inches="tight", format="pdf")
+    if full_mode:
+        plt.subplots_adjust(left=0.08, right=0.88, top=0.92, bottom=0.14, wspace=0.08, hspace=0.55)
+        plt.savefig(get_output_path("rq1_distributions.pdf"), dpi=300, bbox_inches="tight", format="pdf")
+    else:
+        save_paper_figure(fig, get_output_path("rq1_distributions.pdf"))
 
 @cli.command()
 @click.option("--full", "full_mode", is_flag=True, default=False, help="Enable full mode: include CART and plot all subject systems.")
@@ -641,7 +684,7 @@ def plot_number_of_predicates_avg(full_mode):
     color_palette = sns.color_palette(COLOR_PALETTE, len(method_names))
     method_markers = get_method_markers(method_names)
 
-    fig, ax = plt.subplots(1, 1, figsize=(6, 1.8))
+    fig, ax = plt.subplots(1, 1, figsize=(REDUCED_TEXTWIDTH, PREDICATES_HEIGHT))
     
     sns.scatterplot(
         data=avg_df,
@@ -652,7 +695,7 @@ def plot_number_of_predicates_avg(full_mode):
         markers=method_markers,
         palette=color_palette,
         alpha=0.7,
-        s=40,
+        s=22,
         ax=ax,
         linewidth=MARKERLINEWIDTH,
         legend=False,
@@ -662,15 +705,15 @@ def plot_number_of_predicates_avg(full_mode):
     for j, method in enumerate(method_names):
         subset = avg_df[avg_df["method"] == method]
         if len(subset) > 0:
-            ax.plot(subset["n_conditions"], subset["identified"], color=color_palette[j], linestyle="--", linewidth=1.2, alpha=0.5)
+            ax.plot(subset["n_conditions"], subset["identified"], color=color_palette[j], linestyle="--", linewidth=1.0, alpha=0.5)
 
-    ax.set_xlabel("\\# Predicates", fontsize=LABELFONTSIZE-1, labelpad=XLABELPAD)
-    ax.set_ylabel("\\% Identified", fontsize=LABELFONTSIZE-1, labelpad=YLABELPAD)
+    ax.set_xlabel("\\# Predicates", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
+    ax.set_ylabel("\\% Identified", fontsize=PAPER_LABELFONTSIZE, labelpad=3)
     ax.set_ylim(0, 105)
     ax.set_yticks([0, 50, 100])
     ax.set_xticks([1, 2, 3, 4, 5, 6, 7])
-    ax.tick_params(axis="x", labelsize=TICKFONTSIZE, bottom=True, width=0.5, length=3)
-    ax.tick_params(axis="y", labelsize=TICKFONTSIZE, left=True, width=0.5, length=3)
+    ax.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, bottom=True, width=0.5, length=3, pad=2)
+    ax.tick_params(axis="y", labelsize=PAPER_TICKFONTSIZE, left=True, width=0.5, length=3, pad=2)
     ax.spines["top"].set_visible(False)
     ax.spines["right"].set_visible(False)
     ax.spines["left"].set_color("black")
@@ -684,23 +727,26 @@ def plot_number_of_predicates_avg(full_mode):
     legend_handles = []
     for j, method in enumerate(method_names):
         legend_handles.append(Line2D([0], [0], marker=method_markers[j], color=color_palette[j], 
-                                    linestyle='--', linewidth=1.2, markersize=6,
+                                    linestyle='--', linewidth=1.0, markersize=4.5,
                                     markerfacecolor=(*color_palette[j], 0.7),
                                     markeredgecolor=darken_color(color_palette[j]), markeredgewidth=0.4))
     
     ax.legend(
         legend_handles,
         method_names,
-        fontsize=LEGENDFONTSIZE-1,
+        fontsize=PAPER_LEGENDFONTSIZE,
         loc="center left",
-        bbox_to_anchor=(1.02, 0.37),
+        bbox_to_anchor=(1.01, 0.5),
         edgecolor="white",
         handletextpad=0.3,
-        frameon=True,
+        handlelength=1.8,
+        labelspacing=0.2,
+        borderaxespad=0,
+        frameon=False,
     )
 
     plt.tight_layout()
-    plt.savefig(get_output_path("rq1_number_of_predicates_avg.pdf"), dpi=300, bbox_inches="tight", format="pdf")
+    save_paper_figure(fig, get_output_path("rq1_number_of_predicates_avg.pdf"), width=REDUCED_TEXTWIDTH)
     plt.close(fig)
 
 def load_number_of_subgroups_identified():

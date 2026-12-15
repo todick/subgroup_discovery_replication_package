@@ -18,7 +18,12 @@ from plot_config import (
     XLABELPAD,
     YLABELPAD,
     MARKERLINEWIDTH,
+    PAPER_LABELFONTSIZE,
+    PAPER_LEGENDFONTSIZE,
+    PAPER_TICKFONTSIZE,
+    TEXTWIDTH,
     init_plot_style,
+    save_paper_figure,
     load_experiment_results,
     darken_color,
     set_scatter_edgecolors,
@@ -730,7 +735,7 @@ def plot_sampling_avg(with_cart):
     fig, axes = plt.subplots(
         1,
         n_cols,
-        figsize=(6, 1.35),
+        figsize=(TEXTWIDTH, 1.05),
         sharey=True,
         squeeze=False,
         gridspec_kw={"width_ratios": [1.0, 1.0, 0.3]},
@@ -775,7 +780,7 @@ def plot_sampling_avg(with_cart):
             markers=method_markers,
             palette=color_palette,
             alpha=0.7,
-            s=40,
+            s=22,
             ax=ax,
             linewidth=MARKERLINEWIDTH,
         )
@@ -789,7 +794,7 @@ def plot_sampling_avg(with_cart):
                     method_points["identified"],
                     color=color_palette[method_index],
                     linestyle="--",
-                    linewidth=1.2,
+                    linewidth=1.0,
                     alpha=0.5,
                 )
 
@@ -799,8 +804,8 @@ def plot_sampling_avg(with_cart):
 
         ax.set_yticks([0, 50, 100])
         ax.set_ylim(0, 110)
-        ax.tick_params(axis="x", labelsize=TICKFONTSIZE-1, bottom=True, width=0.5, length=3)
-        ax.tick_params(axis="y", labelsize=TICKFONTSIZE, left=True, width=0.5, length=3)
+        ax.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, bottom=True, width=0.5, length=3, pad=2)
+        ax.tick_params(axis="y", labelsize=PAPER_TICKFONTSIZE, left=True, width=0.5, length=3, pad=2)
         ax.spines["top"].set_visible(False)
         ax.spines["right"].set_visible(False)
         ax.spines["left"].set_color("black")
@@ -817,19 +822,19 @@ def plot_sampling_avg(with_cart):
             ax.set_xlim(-0.25, len(subset_order) - 0.75)
         ax.set_xlabel(
             "$t$" if subset_name == "t-wise" else "\\# Configurations",
-            fontsize=LABELFONTSIZE-1,
-            labelpad=4,
+            fontsize=PAPER_LABELFONTSIZE,
+            labelpad=2,
         )
 
         if col_index == 0:
-            ax.set_ylabel("\\% Identified", fontsize=LABELFONTSIZE-1, labelpad=4)
+            ax.set_ylabel("\\% Identified", fontsize=PAPER_LABELFONTSIZE, labelpad=3)
         else:
             ax.set_ylabel("")
 
         ax.set_title(
             "$t$-wise" if subset_name == "t-wise" else "random",
-            fontsize=LEGENDFONTSIZE,
-            pad=YLABELPAD
+            fontsize=PAPER_LABELFONTSIZE,
+            pad=3
         )
 
         if ax.get_legend() is not None:
@@ -872,7 +877,7 @@ def plot_sampling_avg(with_cart):
         full_ax.set_xticks([])
         full_ax.set_xlabel("")
         full_ax.tick_params(axis="x", bottom=False)
-        full_ax.tick_params(axis="y", labelsize=TICKFONTSIZE, left=True, width=0.5, length=3)
+        full_ax.tick_params(axis="y", labelsize=PAPER_TICKFONTSIZE, left=True, width=0.5, length=3, pad=2)
         full_ax.spines["top"].set_visible(False)
         full_ax.spines["right"].set_visible(False)
         full_ax.spines["left"].set_color("black")
@@ -882,8 +887,8 @@ def plot_sampling_avg(with_cart):
 
         full_ax.set_title(
             "$\\CMcal{C}$",
-            fontsize=LEGENDFONTSIZE,
-            pad=YLABELPAD
+            fontsize=PAPER_LABELFONTSIZE,
+            pad=3
         )
 
         if full_ax.get_legend() is not None:
@@ -896,7 +901,7 @@ def plot_sampling_avg(with_cart):
         legend_handles_custom = []
         for j, method in enumerate(method_names):
             legend_handles_custom.append(Line2D([0], [0], marker=method_markers[j], color=color_palette[j], 
-                                        linestyle='--', linewidth=1.2, markersize=6,
+                                        linestyle='--', linewidth=1.0, markersize=4.5,
                                         markerfacecolor=(*color_palette[j], 0.7),
                                         markeredgecolor=darken_color(color_palette[j]), markeredgewidth=0.5))
         
@@ -905,16 +910,19 @@ def plot_sampling_avg(with_cart):
         rightmost_ax.legend(
             legend_handles_custom,
             method_names,
-            fontsize=LEGENDFONTSIZE-1,
+            fontsize=PAPER_LEGENDFONTSIZE,
             loc="center left",
-            bbox_to_anchor=(1.02, 0.5),
+            bbox_to_anchor=(1.04, 0.5),
             edgecolor="white",
             handletextpad=0.3,
-            frameon=True,
+            handlelength=1.8,
+            labelspacing=0.25,
+            borderaxespad=0,
+            frameon=False,
         )
 
-    plt.subplots_adjust(left=0.08, right=0.77, top=0.92, bottom=0.18, wspace=0.1)
-    plt.savefig(get_output_path("rq2_sampling_avg.pdf"), dpi=300, format="pdf", bbox_inches="tight")
+    plt.subplots_adjust(left=0.08, right=0.82, top=0.86, bottom=0.24, wspace=0.22)
+    save_paper_figure(fig, get_output_path("rq2_sampling_avg.pdf"))
     plt.close(fig)
 
 def stats_scalability(experiment_path, target_column):
