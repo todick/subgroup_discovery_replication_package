@@ -59,7 +59,7 @@ output_dir = Path("figures/out")
 
 
 def load_hyperparameter_data():
-    base = Path("results/hyperparameter_sensitivity/hyperparameter_sensitivity")
+    base = Path("results/hyperparameter_sensitivity")
     frames = []
     for method in DEFAULT_METHODS:
         folder = base / method / "workload"

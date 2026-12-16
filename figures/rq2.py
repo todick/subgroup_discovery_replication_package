@@ -59,7 +59,7 @@ def configure_plot_settings(with_cart=False):
     global methods, method_names, output_dir
     methods = CART_METHODS.copy() if with_cart else DEFAULT_METHODS.copy()
     method_names = CART_METHOD_NAMES.copy() if with_cart else DEFAULT_METHOD_NAMES.copy()
-    output_dir = Path("figures/out/full") if with_cart else Path("figures/out")
+    output_dir = Path("figures/out/rq1_rq2_full") if with_cart else Path("figures/out")
 
 
 def get_method_markers(active_method_names):
@@ -259,14 +259,14 @@ def plot_scalability(experiment_path, target_column):
     plt.close(fig)
 
 @cli.command()
-@click.option("--with-cart", is_flag=True, default=False, help="Include CART and write output to figures/out/cart.")
+@click.option("--with-cart", is_flag=True, default=False, help="Include CART and write output to figures/out/rq1_rq2_full.")
 def plot_scalability_features(with_cart):
     '''Plot scalability for number of features.'''
     configure_plot_settings(with_cart)
     plot_scalability("scalability_features/workload", "n_features")
 
 @cli.command()
-@click.option("--with-cart", is_flag=True, default=False, help="Include CART and write output to figures/out/cart.")
+@click.option("--with-cart", is_flag=True, default=False, help="Include CART and write output to figures/out/rq1_rq2_full.")
 def plot_scalability_samples(with_cart):
     '''Plot scalability for number of samples.'''
     configure_plot_settings(with_cart)
@@ -274,7 +274,7 @@ def plot_scalability_samples(with_cart):
 
 
 @cli.command()
-@click.option("--with-cart", is_flag=True, default=False, help="Include CART and write output to figures/out/cart.")
+@click.option("--with-cart", is_flag=True, default=False, help="Include CART and write output to figures/out/rq1_rq2_full.")
 def plot_sampling(with_cart):
     """Plot sampling for all case studies."""
     global methods, method_names
@@ -695,7 +695,7 @@ def plot_sampling(with_cart):
     plt.close(fig)
 
 @cli.command()
-@click.option("--with-cart", is_flag=True, default=False, help="Include CART and write output to figures/out/cart.")
+@click.option("--with-cart", is_flag=True, default=False, help="Include CART and write output to figures/out/rq1_rq2_full.")
 def plot_sampling_avg(with_cart):
     """Plot average sampling across all case studies with legend on the right."""
     global methods, method_names

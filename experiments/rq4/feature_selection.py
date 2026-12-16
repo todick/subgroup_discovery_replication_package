@@ -45,7 +45,9 @@ SD_TOP_K_PER_DIRECTION = 1
 STEPWISE_MARGIN = 0.01
 STEPWISE_THRESHOLD = 0.01
 STEPWISE_BACKWARD_PRUNING = False
-CART_MAX_DEPTH = 5  # fixed, not tuned
+# CART is fitted with each maximum depth and keeps the one with the best validation R²,
+# like the stepwise methods, which also use the validation set to choose their model.
+CART_DEPTHS = range(1, 6)
 
 
 # Each run_* function fits one method and returns:
@@ -144,15 +146,10 @@ def run_stepwise(splits, target, features, args, start_empty):
     return predictions, info, None
 
 
-def run_cart(splits, target, features, args):
-    model, details = fit_cart_model(
-        splits["train"], target, max_depth=CART_MAX_DEPTH, random_state=args.seed
-    )
-    predictions = {
-        name: predict_cart(df, model, details["feature_cols"]) for name, df in splits.items()
-    }
-    info = {
-        # A tree has no coefficients; model size is the features it splits on and its leaves.
+def cart_info(details):
+    """Result columns for one fitted tree. A tree has no coefficients; its size is the
+    features it splits on and its leaves."""
+    return {
         "n_model_features": len(details["selected_features"]),
         "selected_features": json.dumps(details["selected_features"]),
         "max_depth": details["max_depth"],
@@ -162,7 +159,16 @@ def run_cart(splits, target, features, args):
         "min_samples_split": details["min_samples_split"],
         "min_samples_leaf": details["min_samples_leaf"],
     }
-    return predictions, info, None
+
+
+def select_cart_depth(per_depth):
+    """From {depth: (predictions, info, validation R²)}, the tree with the best validation R².
+    Strictly better only, so a tie keeps the shallower tree."""
+    best = None
+    for depth, (predictions, info, score) in per_depth.items():
+        if best is None or score > best[2]:
+            best = (predictions, {**info, "max_depth_candidates": json.dumps(list(CART_DEPTHS))}, score)
+    return best[0], best[1], None
 
 
 def compute_metrics(splits, predictions, target):
@@ -174,11 +180,83 @@ def compute_metrics(splits, predictions, target):
     return scores
 
 
+def save_row(row, method, args, seed):
+    path = f"results/RQ4/{method}/{args.dataset}/{args.casestudy}"
+    os.makedirs(path, exist_ok=True)
+    pd.DataFrame([row]).to_csv(f"{path}/{seed}.csv", index=False)
+    print(f"{method}: " + ", ".join(f"test_{name} = {row[f'test_{name}']:.4f}" for name in METRICS)
+          + f" with {row['n_model_features']} features -> {path}/{seed}.csv")
+
+
+def run_seed(frame, target, features, args, seed):
+    """Split, fit and save one method for one seed."""
+    # Split 60/20/20 into train/validation/test; the seed decides the shuffle
+    train_val, test = train_test_split(frame, test_size=0.2, random_state=seed)
+    train, val = train_test_split(train_val, test_size=0.25, random_state=seed)
+    splits = {"train": train, "validation": val, "test": test}
+    args.seed = seed  # the run_* functions read the seed from args
+
+    print(f"Running {args.method} on {args.dataset}/{args.casestudy} (target={target}) with seed {seed}")
+
+    def make_row(method, predictions, info, runtime):
+        return {
+            "dataset": args.dataset,
+            "casestudy": args.casestudy,
+            "method": method,
+            "target": target,
+            "seed": seed,
+            "train_rows": len(train),
+            "validation_rows": len(val),
+            "test_rows": len(test),
+            "n_original_features": len(features),
+            **compute_metrics(splits, predictions, target),
+            **info,
+            "runtime_seconds": runtime,
+        }
+
+    started = time.perf_counter()
+    history = None
+    if args.method == "linear":
+        predictions, info, history = run_linear(splits, target, features, args)
+    elif args.method == "sd_guided":
+        predictions, info, history = run_sd_guided(splits, target, features, args, start_empty=False)
+    elif args.method == "sd_guided_empty":
+        predictions, info, history = run_sd_guided(splits, target, features, args, start_empty=True)
+    elif args.method == "stepwise":
+        predictions, info, history = run_stepwise(splits, target, features, args, start_empty=False)
+    elif args.method == "stepwise_empty":
+        predictions, info, history = run_stepwise(splits, target, features, args, start_empty=True)
+    elif args.method == "cart":
+        # Every depth is kept as its own method (cart_depth1, ...), and "cart" is the one
+        # chosen on the validation set. Runtimes are per depth, plus selection for "cart".
+        per_depth = {}
+        for depth in CART_DEPTHS:
+            depth_started = time.perf_counter()
+            model, details = fit_cart_model(splits["train"], target, max_depth=depth, random_state=seed)
+            depth_predictions = {name: predict_cart(df, model, details["feature_cols"]) for name, df in splits.items()}
+            score = r2_score(splits["validation"][target], depth_predictions["validation"])
+            per_depth[depth] = (depth_predictions, cart_info(details), score)
+            save_row(make_row(f"cart_depth{depth}", depth_predictions, cart_info(details),
+                              time.perf_counter() - depth_started), f"cart_depth{depth}", args, seed)
+        predictions, info, history = select_cart_depth(per_depth)
+    runtime = time.perf_counter() - started
+
+    save_row(make_row(args.method, predictions, info, runtime), args.method, args, seed)
+
+    # Histories go to a separate tree so concat_csvs.py does not mix them with results
+    if history is not None:
+        history_path = f"results/RQ4_history/{args.method}/{args.dataset}/{args.casestudy}"
+        os.makedirs(history_path, exist_ok=True)
+        history.to_csv(f"{history_path}/{seed}.csv", index=False)
+
+
 if __name__ == "__main__":
     parser = ArgumentParser()
     parser.add_argument('dataset', type=str)
     parser.add_argument('casestudy', type=str)
     parser.add_argument('--seed', type=int, default=0)
+    parser.add_argument('--last_seed', type=int, default=None,
+                        help="Run all seeds from --seed to --last_seed in one process, loading the data once")
     parser.add_argument('--method', type=str, default="sd_guided", choices=METHODS)
     parser.add_argument('--iterations', type=int, default=10)
     parser.add_argument('--max_interaction_order', type=int, default=5)
@@ -197,52 +275,6 @@ if __name__ == "__main__":
     frame = pd.DataFrame(data["data"], columns=features)
     frame[target] = data["target"]
 
-    # Split 60/20/20 into train/validation/test; the seed decides the shuffle
-    train_val, test = train_test_split(frame, test_size=0.2, random_state=args.seed)
-    train, val = train_test_split(train_val, test_size=0.25, random_state=args.seed)
-    splits = {"train": train, "validation": val, "test": test}
-
-    print(f"Running {args.method} on {args.dataset}/{args.casestudy} (target={target}) with seed {args.seed}")
-
-    started = time.perf_counter()
-    if args.method == "linear":
-        predictions, info, history = run_linear(splits, target, features, args)
-    elif args.method == "sd_guided":
-        predictions, info, history = run_sd_guided(splits, target, features, args, start_empty=False)
-    elif args.method == "sd_guided_empty":
-        predictions, info, history = run_sd_guided(splits, target, features, args, start_empty=True)
-    elif args.method == "stepwise":
-        predictions, info, history = run_stepwise(splits, target, features, args, start_empty=False)
-    elif args.method == "stepwise_empty":
-        predictions, info, history = run_stepwise(splits, target, features, args, start_empty=True)
-    elif args.method == "cart":
-        predictions, info, history = run_cart(splits, target, features, args)
-    runtime = time.perf_counter() - started
-
-    row = {
-        "dataset": args.dataset,
-        "casestudy": args.casestudy,
-        "method": args.method,
-        "target": target,
-        "seed": args.seed,
-        "train_rows": len(train),
-        "validation_rows": len(val),
-        "test_rows": len(test),
-        "n_original_features": len(features),
-        **compute_metrics(splits, predictions, target),
-        **info,
-        "runtime_seconds": runtime,
-    }
-
-    path = f"results/RQ4/{args.method}/{args.dataset}/{args.casestudy}"
-    os.makedirs(path, exist_ok=True)
-    pd.DataFrame([row]).to_csv(f"{path}/{args.seed}.csv", index=False)
-    print(", ".join(f"test_{name} = {row[f'test_{name}']:.4f}" for name in METRICS)
-          + f" with {row['n_model_features']} features")
-    print(f"Results saved to {path}/{args.seed}.csv")
-
-    # Histories go to a separate tree so concat_csvs.py does not mix them with results
-    if history is not None:
-        history_path = f"results/RQ4_history/{args.method}/{args.dataset}/{args.casestudy}"
-        os.makedirs(history_path, exist_ok=True)
-        history.to_csv(f"{history_path}/{args.seed}.csv", index=False)
+    last_seed = args.seed if args.last_seed is None else args.last_seed
+    for seed in range(args.seed, last_seed + 1):
+        run_seed(frame, target, features, args, seed)

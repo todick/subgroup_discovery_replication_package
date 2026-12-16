@@ -1,2 +1,2 @@
-test,n,k,statistic,p,kendall_w,mean \textsc{Linear},mean \textsc{Stepwise}$_\emptyset$,mean \textsc{SD-Guided}$_\emptyset$,rank \textsc{Linear},rank \textsc{Stepwise}$_\emptyset$,rank \textsc{SD-Guided}$_\emptyset$
+test,n,k,statistic,p,kendall_w,mean \textsc{Main Effects},mean \textsc{Stepwise-Interactions}$_\emptyset$,mean \textsc{Stepwise-Subspaces}$_\emptyset$,rank \textsc{Main Effects},rank \textsc{Stepwise-Interactions}$_\emptyset$,rank \textsc{Stepwise-Subspaces}$_\emptyset$
 Friedman,16,3,14.0,0.0009118819655545164,0.4375,0.7371627352291468,0.8962883997376101,0.9231726683961488,2.75,1.71875,1.53125

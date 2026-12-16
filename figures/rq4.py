@@ -1,3 +1,4 @@
+import json
 from math import ceil
 from pathlib import Path
 
@@ -34,11 +35,11 @@ init_plot_style(style="whitegrid", font_weight="bold", axes_linewidth=0.5)
 # CART comes last so it keeps the brown it has in RQ1-RQ3.
 METHODS = ["linear", "sd_guided", "sd_guided_empty", "stepwise", "stepwise_empty", "cart"]
 METHOD_NAMES = {
-    "linear": "\\textsc{Linear}",
-    "sd_guided": "\\textsc{SD-Guided}",
-    "sd_guided_empty": "\\textsc{SD-Guided}$_\\emptyset$",
-    "stepwise": "\\textsc{Stepwise}",
-    "stepwise_empty": "\\textsc{Stepwise}$_\\emptyset$",
+    "linear": "\\textsc{Main Effects}",
+    "sd_guided": "\\textsc{Stepwise-Subspaces}",
+    "sd_guided_empty": "\\textsc{Stepwise-Subspaces}$_\\emptyset$",
+    "stepwise": "\\textsc{Stepwise-Interactions}",
+    "stepwise_empty": "\\textsc{Stepwise-Interactions}$_\\emptyset$",
     "cart": "\\textsc{CART}",
 }
 DATASETS = ["distance_based", "workload"]
@@ -55,8 +56,8 @@ COMPARED_METHODS = ["linear", "stepwise_empty", "sd_guided_empty"]
 # The paper describes only the empty-start variants, so its table names them without the subscript.
 TABLE_NAMES = {
     **METHOD_NAMES,
-    "sd_guided_empty": "\\textsc{SD-Guided}",
-    "stepwise_empty": "\\textsc{Stepwise}",
+    "sd_guided_empty": "\\textsc{Stepwise-Subspaces}",
+    "stepwise_empty": "\\textsc{Stepwise-Interactions}",
 }
 # Tables 1 and 2 of the paper list the workload systems first.
 TABLE_DATASETS = ["workload", "distance_based"]
@@ -73,6 +74,8 @@ TABLE_COLUMNS = [
 STATS_METRICS = [
     ("test_r2", "R2", "r2", True, True),
     ("terms", "# terms", "terms", False, True),
+    ("predicates", "# predicates", "predicates", False, True),
+    ("predicates_per_term", "# predicates per term", "predicates_per_term", False, True),
     ("test_rmse", "RMSE", "rmse", False, False),
     ("test_mae", "MAE", "mae", False, False),
     ("test_nrmse", "normalized RMSE", "nrmse", False, True),
@@ -112,6 +115,20 @@ def add_normalized_errors(df):
     return df
 
 
+def count_predicates(row):
+    """Model size in predicates: a main effect is one predicate, an interaction term one per
+    option in the product (names joined by "$$"), and a subspace term one per condition of
+    its rule (joined by " AND "). CART is not counted, as its leaves share predicates."""
+    if row["method"] == "linear":
+        return row["terms"]
+    if row["method"].startswith("cart") or not isinstance(row.get("selected_features"), str):
+        return np.nan
+    terms = json.loads(row["selected_features"])
+    if row["method"].startswith("stepwise"):
+        return sum(len(term.split("$$")) for term in terms)
+    return sum(len(term.split(" AND ")) for term in terms)
+
+
 def load_results(dataset, methods=METHODS):
     """Merged per-system results of every method in `methods` that has some for this dataset."""
     frames = []
@@ -125,12 +142,20 @@ def load_results(dataset, methods=METHODS):
         click.echo(f"No merged RQ4 results for {dataset}. Run `python scripts/concat_csvs.py results/RQ4` first.")
         return pd.DataFrame()
     df = pd.concat(frames, ignore_index=True)
-    # Model size. A CART leaf is a conjunction of predicates, the same form as an SD-Guided term,
+    # Model size. A CART leaf is a conjunction of predicates, the same form as a Stepwise-Subspaces term,
     # so CART counts its leaves rather than the options it splits on.
     df["terms"] = df["n_model_features"] if "n_model_features" in df else np.nan
     if "num_leaves" in df:
-        is_cart = df["method"] == "cart"
+        is_cart = df["method"].str.startswith("cart")
         df.loc[is_cart, "terms"] = df.loc[is_cart, "num_leaves"]
+    if "coefficients" in df:
+        # The workload loaders keep a constant workload column (one-hot: workload_<name>).
+        # It is not a configuration option, so it does not count as a Main Effects term.
+        is_linear = df["method"] == "linear"
+        df.loc[is_linear, "terms"] -= df.loc[is_linear, "coefficients"].map(
+            lambda coefficients: sum(name.startswith("workload_") for name in json.loads(coefficients)))
+    df["predicates"] = df.apply(count_predicates, axis=1)
+    df["predicates_per_term"] = df["predicates"] / df["terms"].replace(0, np.nan)
     for column, *_ in METRICS:
         if column not in df:
             df[column] = np.nan
@@ -382,7 +407,7 @@ def write_table(df):
 
 def write_per_system_csv(df):
     """Mean and standard deviation over each system's splits, for every metric and method."""
-    columns = ["test_r2", "test_rmse", "test_mae", "test_nrmse", "test_nmae", "terms"]
+    columns = ["test_r2", "test_rmse", "test_mae", "test_nrmse", "test_nmae", "terms", "predicates", "predicates_per_term"]
     groups = df.groupby(["dataset", "casestudy", "method"])
     summary = groups[columns].agg(["mean", "std"])
     summary.columns = [f"{column}_{stat}" for column, stat in summary.columns]
@@ -465,6 +490,131 @@ def stats_command():
         omnibus, pairwise = compare_metric(df, names, column, higher_is_better, comparable)
         write_stats_table(omnibus, output_dir, f"rq4_{file_part}_friedman", f"RQ4 {name}: methods (Friedman)")
         write_stats_table(pairwise, output_dir, f"rq4_{file_part}_pairwise", f"RQ4 {name}: methods (pairwise Wilcoxon, Holm)")
+
+
+# Supplement: CART with each maximum depth (results/RQ4/cart_depth<d>) and with the depth chosen
+# on the validation set (results/RQ4/cart), against the two stepwise approaches of the paper.
+CART_DEPTHS = range(1, 6)
+CART_DEPTH_METHODS = [f"cart_depth{depth}" for depth in CART_DEPTHS]
+CART_COMPARED = ["stepwise_empty", "sd_guided_empty", "cart", *CART_DEPTH_METHODS]
+CART_NAMES = {
+    **TABLE_NAMES,
+    "cart": "\\textsc{CART}, depth chosen on validation set",
+    **{f"cart_depth{depth}": f"\\textsc{{CART}}, depth $\\leq {depth}$" for depth in CART_DEPTHS},
+}
+CART_OUTPUT_DIR = output_dir / "rq4_cart"
+
+
+def load_cart_comparison():
+    """Results of CART_COMPARED on both datasets, with normalized RMSE and MAE."""
+    frames = [load_results(dataset, CART_COMPARED) for dataset in DATASETS]
+    frames = [frame for frame in frames if not frame.empty]
+    return add_normalized_errors(pd.concat(frames, ignore_index=True)) if frames else pd.DataFrame()
+
+
+def cart_averages(df):
+    """Per-system means of every table column, and their average over the systems that have
+    results for every method (so each system weighs the same)."""
+    methods = [method for method in CART_COMPARED if (df["method"] == method).any()]
+    means = {column: per_system_means(df, column, methods) for column, *_ in TABLE_COLUMNS}
+    complete = pd.concat(means.values(), axis=1).dropna().index
+    return methods, means, {column: means[column].loc[complete].mean() for column in means}
+
+
+def write_cart_table(methods, averages):
+    """Tabular with one row per method and the average of each metric over the systems.
+    Bold marks the best value per column."""
+    columns = [(column, header, decimals, best) for column, header, decimals, best in TABLE_COLUMNS]
+    bold = {}
+    for column, _, decimals, best in columns:
+        printed = {method: f"{averages[column][method]:.{decimals}f}" for method in methods}
+        target = best(float(text) for text in printed.values())
+        bold[column] = {method: float(text) == target for method, text in printed.items()}
+    lines = [
+        f"\\begin{{tabular}}{{l{'r' * len(columns)}}}",
+        "\\toprule",
+        " & ".join(["Method"] + [header for _, header, *_ in columns]) + " \\\\",
+        "\\midrule",
+    ]
+    for index, method in enumerate(methods):
+        if method == "cart":
+            lines.append("\\midrule")
+        cells = []
+        for column, _, decimals, _ in columns:
+            text = f"{averages[column][method]:.{decimals}f}"
+            cells.append(f"\\textbf{{{text}}}" if bold[column][method] else text)
+        lines.append(" & ".join([CART_NAMES[method]] + cells) + " \\\\")
+    lines += ["\\bottomrule", "\\end{tabular}"]
+    CART_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    path = CART_OUTPUT_DIR / "rq4_cart_depths_table.tex"
+    path.write_text("\n".join(lines) + "\n")
+    click.echo("\n".join(lines))
+    click.echo(f"Wrote {path}")
+
+
+def write_cart_per_system_csv(methods, means):
+    """Mean over each system's splits, for every metric and method, plus CART's chosen depths."""
+    frames = []
+    for column, *_ in TABLE_COLUMNS:
+        frame = means[column].stack().rename(column)
+        frames.append(frame)
+    summary = pd.concat(frames, axis=1).reset_index()
+    path = CART_OUTPUT_DIR / "rq4_cart_depths_per_system.csv"
+    summary.to_csv(path, index=False)
+    click.echo(f"Wrote {path}")
+
+
+def plot_cart_depths(methods, averages):
+    """One panel per metric: CART's average over the systems for each maximum depth, with the
+    stepwise approaches and CART with the depth chosen on the validation set as reference lines."""
+    palette = sns.color_palette(COLOR_PALETTE, len(METHODS))
+    colors = {
+        "stepwise_empty": palette[METHODS.index("stepwise_empty")],
+        "sd_guided_empty": palette[METHODS.index("sd_guided_empty")],
+        "cart": palette[METHODS.index("cart")],
+    }
+    depths = [depth for depth in CART_DEPTHS if f"cart_depth{depth}" in methods]
+    fig, axes = plt.subplots(1, len(TABLE_COLUMNS), figsize=(10, 2.4))
+    for ax, (column, header, *_) in zip(axes, TABLE_COLUMNS):
+        # Same style as the RQ1-RQ2 line plots: tinted markers with a darker edge on a faint
+        # dashed line, in CART's color (brown) and with its marker (triangle) from RQ1-RQ3.
+        values = [averages[column][f"cart_depth{depth}"] for depth in depths]
+        ax.plot(depths, values, color=colors["cart"], linestyle="--", linewidth=1.0, alpha=0.5)
+        ax.scatter(depths, values, marker="^", s=40, color=(*colors["cart"], 0.7),
+                   edgecolors=darken_color(colors["cart"]), linewidths=MARKERLINEWIDTH, zorder=3,
+                   label="\\textsc{CART}, depth $\\leq d$")
+        # Reference lines in the colors the stepwise approaches have in the other RQ4 figures
+        for method, style in [("stepwise_empty", "-"), ("sd_guided_empty", "-"), ("cart", ":")]:
+            if method in methods:
+                ax.axhline(averages[column][method], color=colors[method], linestyle=style,
+                           linewidth=1.5, alpha=0.9, zorder=2, label=CART_NAMES[method])
+        ax.set_xticks(depths)
+        ax.set_xlabel("Maximum depth $d$", fontsize=LEGENDFONTSIZE)
+        ax.set_title(header, fontsize=LEGENDFONTSIZE, pad=6, bbox=LABEL_BOX)
+        ax.tick_params(labelsize=TICKFONTSIZE - 2)
+        ax.spines["top"].set_visible(False)
+        ax.spines["right"].set_visible(False)
+        ax.grid(visible=True, which="major", linestyle="--", linewidth=0.5, alpha=0.7)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=len(handles), bbox_to_anchor=(0.5, 1.08),
+               fontsize=LEGENDFONTSIZE - 2, edgecolor="white")
+    plt.subplots_adjust(wspace=0.35, bottom=0.2, top=0.82)
+    path = CART_OUTPUT_DIR / "rq4_cart_depths.pdf"
+    plt.savefig(path, dpi=300, bbox_inches="tight", format="pdf")
+    plt.close(fig)
+    click.echo(f"Wrote {path}")
+
+
+@cli.command("cart-depths")
+def cart_depths_command():
+    """Supplement: CART for each maximum depth from 1 to 5 against the two stepwise approaches."""
+    df = load_cart_comparison()
+    if df.empty:
+        return
+    methods, means, averages = cart_averages(df)
+    write_cart_table(methods, averages)
+    write_cart_per_system_csv(methods, means)
+    plot_cart_depths(methods, averages)
 
 
 if __name__ == "__main__":

@@ -60,7 +60,7 @@ def configure_plot_settings(full_mode=False):
     global methods, method_names, output_dir
     methods = CART_METHODS.copy() if full_mode else DEFAULT_METHODS.copy()
     method_names = CART_METHOD_NAMES.copy() if full_mode else DEFAULT_METHOD_NAMES.copy()
-    output_dir = Path("figures/out/full") if full_mode else Path("figures/out")
+    output_dir = Path("figures/out/rq1_rq2_full") if full_mode else Path("figures/out")
 
 
 def get_method_markers(active_method_names):

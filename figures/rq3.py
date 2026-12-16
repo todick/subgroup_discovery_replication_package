@@ -11,7 +11,7 @@ import seaborn as sns
 import sys
 sys.path.append("./")
 
-from src.eval.statistics import get_unique_subgroups
+from src.eval.statistics import get_features_used, get_unique_subgroups, jaccard_index
 from src.utils import reconstruct_subgroups_from_csv
 import src.loaders.datasets as loaders
 import src.loaders.distance_based as db
@@ -34,6 +34,81 @@ from plot_config import (
 )
 init_plot_style(style="whitegrid", font_weight="normal", axes_linewidth=0.8) 
 
+# Systems analyzed in the paper: lrzip is too small in both datasets, and x264 is measured in both,
+# so its Kaltenecker et al. (distance_based) copy is left out. Loader keys differ in case.
+EXCLUDED_SYSTEMS = {"workload": {"lrzip"}, "distance_based": {"LRZip", "x264"}}
+TABLE_COLUMNS = ["num_samples", "num_features", "sgs_unique", "rule_num_features", "rule_length_min",
+                 "rule_length_max", "rule_length_mean", "sgs_mean_jaccard", "coverage_mean", "coverage_total"]
+
+
+def paper_systems(dataset):
+    return [casestudy for casestudy in loaders.get_casestudy_names(dataset)
+            if casestudy not in EXCLUDED_SYSTEMS[dataset]]
+
+
+def system_stats(method, dataset, casestudy):
+    """Table 2 statistics of one system, computed on its unique subspaces only.
+
+    Subspaces are the configurations each crisp rule describes. Rules that describe the same
+    configurations count once (the stored statistics include such duplicates in the rule
+    statistics, and decide uniqueness on the method's own membership instead of the rule).
+    Options count only if they vary: the workload loaders keep a constant workload column,
+    which is not a configuration option.
+    """
+    stats = pd.read_csv(f"results/RQ3/{method}/{dataset}/stats/{casestudy}.csv").iloc[0].copy()
+    data = loaders.load(dataset, casestudy)
+    results = pd.read_csv(f"results/RQ3/{method}/{dataset}/subgroups/{casestudy}.csv")
+    subgroups, _ = reconstruct_subgroups_from_csv(data, results)
+    raw_rules = results["rule"].tolist()
+    unique_rules = [raw_rules[next(i for i, sg in enumerate(subgroups) if np.array_equal(sg, unique))]
+                    for unique in get_unique_subgroups(subgroups)]
+    unique_subgroups = get_unique_subgroups(subgroups)
+    lengths = [len(rule.split(" AND ")) for rule in unique_rules]
+    pairs = [(a, b) for i, a in enumerate(unique_subgroups) for b in unique_subgroups[i + 1:]]
+    stats["sgs_mean_jaccard"] = float(np.mean([jaccard_index(a, b) for a, b in pairs])) if pairs else 0.0
+    stats["coverage_mean"] = float(np.mean([np.mean(sg) for sg in unique_subgroups]))
+    stats["coverage_total"] = float(np.mean(np.any(unique_subgroups, axis=0)))
+    features_used = set().union(*(get_features_used(rule, data["feature_names"]) for rule in unique_rules))
+    stats["casestudy"] = casestudy
+    stats["num_features"] = int(sum(len(np.unique(column)) > 1 for column in np.asarray(data["data"]).T))
+    stats["sgs_unique"] = len(unique_rules)
+    stats["rule_num_features"] = len(features_used)
+    stats["rule_length_min"] = min(lengths)
+    stats["rule_length_max"] = max(lengths)
+    stats["rule_length_mean"] = float(np.mean(lengths))
+    return stats
+
+
+def format_table_row(name, row, average=False):
+    def number(value, decimals):
+        return f"{value:.{decimals}f}"
+    samples = f"{row['num_samples']:,.2f}" if average else f"{int(row['num_samples']):,}"
+    cells = [name, "$" + samples.replace(",", "\\,") + "$"]
+    for column in TABLE_COLUMNS[1:]:
+        integer = column in ("num_features", "sgs_unique", "rule_num_features", "rule_length_min", "rule_length_max")
+        cells.append(number(row[column], 0 if integer and not average else 2))
+    return " & ".join(cells) + " \\\\"
+
+
+def write_paper_table(method, per_dataset, output_path):
+    """Table 2 as in the paper: one block per dataset, then the average over all paper systems."""
+    header = (
+        "\\multicolumn{1}{l}{System} & $|\\mathcal{C}|$ & \\multicolumn{1}{r}{$|\\optionSpace|$} & $|\\mathcal{S}|$ & "
+        "\\multicolumn{1}{r}{$|\\restOptionSpace|$} & $|s|_{\\text{\\tiny min}}$ & $|s|_{\\text{\\tiny max}}$ & "
+        "\\multicolumn{1}{r}{$\\overline{|s|}$} & $\\overline{J}$ & $\\overline{\\text{cov}(\\confSubspace{s})}$ & "
+        "${\\text{cov}(\\cup_{i=1}^{|\\mathcal{S}|} \\confSubspace{s_i})}$ \\\\"
+    )
+    lines = ["\\begin{tabular}{l|rr|rrrrr|rrr}", "\\toprule", header]
+    for frame in per_dataset:
+        lines.append("\\midrule")
+        lines += [format_table_row(system_names.get(row["casestudy"], row["casestudy"]), row) for _, row in frame.iterrows()]
+    everything = pd.concat(per_dataset, ignore_index=True)
+    lines += ["\\midrule", format_table_row("Average", everything[TABLE_COLUMNS].astype(float).mean(), average=True),
+              "\\bottomrule", "\\end{tabular}"]
+    with open(output_path, "w") as f:
+        f.write("\n".join(lines) + "\n")
+    click.echo(f"Wrote {output_path} ({len(everything)} systems, {int(everything['sgs_unique'].sum())} unique subspaces)")
+
 def table(df, output_path):
     df = df[["casestudy", "num_samples", "num_features", "sgs_unique", "rule_num_features", "rule_length_min", "rule_length_max", "rule_length_mean", "sgs_mean_jaccard", "coverage_mean", "coverage_total"]]
     df['casestudy'] = df['casestudy'].replace(system_names)
@@ -52,7 +127,7 @@ def table(df, output_path):
         "rule_length_mean": "\\multicolumn{1}{r}{$\\overline{|s|}$}",
         "sgs_mean_jaccard": "$\\overline{J}$",
         "coverage_mean": "$\\overline{\\text{cov}(s)}$",
-        "coverage_total": "${\\text{cov}(\\cup_{i=0}^k s_i)}$",
+        "coverage_total": "${\\text{cov}(\\cup_{i=1}^{|\\mathcal{S}|} \\confSubspace{s_i})}$",
     }, inplace=True)
     print(type(df))
     df.to_latex(
@@ -73,20 +148,16 @@ def cli():
 @cli.command()
 @click.option("--method", type=click.Choice(["syflow", "beam-kl", "beam-mean", "cart", "dfs-mean", "rsd"]), default="syflow", help="Method to generate statistics for.")
 def stats_tables(method):
-    """Generate statistics tables for RQ3."""    
-    df = load_experiment_results(f"results/RQ3/{method}/workload/stats")
-    table(df, f"figures/out/rq3_stats_{method}_workload.tex")
-    df = load_experiment_results(f"results/RQ3/{method}/distance_based/stats")
-    table(df, f"figures/out/rq3_stats_{method}_distance_based.tex")
-    df = pd.DataFrame()
+    """Generate statistics tables for RQ3 (Table 2 of the paper: rq3_stats_<method>.tex)."""
+    per_dataset = []
     for dataset in ["workload", "distance_based"]:
-        df_dataset = load_experiment_results(f"results/RQ3/{method}/{dataset}/stats")
-        df = pd.concat([df, df_dataset])
-    df = df[["num_samples", "num_features", "sgs_unique", "rule_num_features", "rule_length_min", "rule_length_max", "rule_length_mean", "sgs_mean_jaccard", "coverage_mean", "coverage_total"]]
-    df = df.mean()
-    df['casestudy'] = "Average"
-    df = df.to_frame().T
-    table(df, f"figures/out/rq3_stats_{method}_avg.tex")
+        df = pd.DataFrame([system_stats(method, dataset, casestudy) for casestudy in paper_systems(dataset)])
+        table(df.copy(), f"figures/out/rq3_stats_{method}_{dataset}.tex")
+        per_dataset.append(df)
+    average = pd.concat(per_dataset, ignore_index=True)[TABLE_COLUMNS].astype(float).mean()
+    average["casestudy"] = "Average"
+    table(average.to_frame().T, f"figures/out/rq3_stats_{method}_avg.tex")
+    write_paper_table(method, per_dataset, f"figures/out/rq3_stats_{method}.tex")
 
 def plot_subgroups(target, subgroups, rules, which_sgs, label_x, output_path, bins=200, legend=True, stack=True):  
     plt.figure(figsize=(6, 3))
@@ -168,15 +239,9 @@ def plot_result(method, dataset, casestudy):
 @click.option("--method", type=click.Choice(["syflow", "beam-kl", "beam-mean", "cart", "dfs-mean", "rsd"]), default="syflow", help="Method to plot real-world subgroups for.")
 def plot_real_world_subgroups(method):
     '''Plot real-world subgroups found by the selected method.'''
-    casestudies = db.loaders.keys()
-    casestudies = [casestudy for casestudy in casestudies if casestudy not in ["lrzip", "x264"]]
-    for casestudy in casestudies:
-        plot_result(method, "distance_based", casestudy)
-
-    casestudies = wl.loaders.keys()
-    casestudies = [casestudy for casestudy in casestudies if casestudy not in ["lrzip"]]
-    for casestudy in casestudies:
-        plot_result(method, "workload", casestudy)
+    for dataset in ["distance_based", "workload"]:
+        for casestudy in paper_systems(dataset):
+            plot_result(method, dataset, casestudy)
 
 @cli.command()
 @click.option("--method", type=click.Choice(["syflow", "beam-kl", "beam-mean", "cart", "dfs-mean", "rsd"]), default="syflow", help="Method to plot subgroup statistics for.")
@@ -184,13 +249,7 @@ def plot_distributional_characteristics(method):
     '''Plot distributional characteristics for subgroups found by the selected method.'''
     df = pd.DataFrame()
     for dataset in ["distance_based", "workload"]:
-        if dataset == "distance_based":
-            casestudies = db.loaders.keys()
-            casestudies = [casestudy for casestudy in casestudies if casestudy not in ["lrzip", "x264"]]
-        else:
-            casestudies = wl.loaders.keys()
-            casestudies = [casestudy for casestudy in casestudies if casestudy not in ["lrzip"]]
-        for casestudy in casestudies:
+        for casestudy in paper_systems(dataset):
             data = loaders.load(dataset, casestudy)
             results = pd.read_csv(f"results/RQ3/{method}/{dataset}/subgroups/{casestudy}.csv")
             subgroups, rules = reconstruct_subgroups_from_csv(data, results)
@@ -220,94 +279,97 @@ def plot_distributional_characteristics(method):
                     "skewness": skewness,
                     "modality": modality
                 }, index=[0])], ignore_index=True)
-        df = pd.read_csv("results/RQ3/syflow/distributional_characteristics.csv")
+    # Cache the characteristics so the figure can be restyled without reloading every system
+    df.to_csv(f"results/RQ3/{method}/distributional_characteristics.csv", index=False)
+    click.echo(f"{len(df)} unique subspaces across {df[['dataset', 'casestudy']].drop_duplicates().shape[0]} systems: "
+               + ", ".join(f"{k} {v}" for k, v in df["modality"].value_counts().items()))
 
-        fig = plt.figure(figsize=(TEXTWIDTH, 1.25))
-        gs = gridspec.GridSpec(2, 2, width_ratios=[2, 1], height_ratios=[1, 1], wspace=0.08, hspace=0.9)
+    fig = plt.figure(figsize=(TEXTWIDTH, 1.25))
+    gs = gridspec.GridSpec(2, 2, width_ratios=[2, 1], height_ratios=[1, 1], wspace=0.08, hspace=0.9)
 
-        ax1 = fig.add_subplot(gs[0, 0])
-        base_color = sns.color_palette(COLOR_PALETTE)[0]
-        edge_color = darken_color(base_color)
-        sns.histplot(
-            data=df,
-            x="mean_shift",
-            ax=ax1,
-            color=base_color,
-            bins=16,
-            alpha=0.7,
-            edgecolor=edge_color,
-            linewidth=0.7,
-        )
-        ax1.set_xlabel(r"Relative Mean Shift", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
-        ax1.set_ylabel("")
-        ax1.set_yticks([])
-        ax1.set_xlim(-0.8, 0.8)
-        ax1.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, bottom=True, width=0.7, length=3, pad=2)
-        ax1.spines["top"].set_visible(False)
-        ax1.spines["right"].set_visible(False)
-        ax1.spines["left"].set_visible(False)
-        ax1.spines["bottom"].set_color("black")
-        ax1.grid(visible=True, which="major", linestyle="--", linewidth=0.7, alpha=0.7)
-        # Add counts on top of bars
-        for p in ax1.patches:
-            if p.get_height() > 0:
-                ax1.text(p.get_x() + p.get_width() / 2, p.get_height() + 0.7,
-                        f'{int(p.get_height())}', ha='center', va='bottom', fontsize=PAPER_ANNOTFONTSIZE)
+    ax1 = fig.add_subplot(gs[0, 0])
+    base_color = sns.color_palette(COLOR_PALETTE)[0]
+    edge_color = darken_color(base_color)
+    sns.histplot(
+        data=df,
+        x="mean_shift",
+        ax=ax1,
+        color=base_color,
+        bins=16,
+        alpha=0.7,
+        edgecolor=edge_color,
+        linewidth=0.7,
+    )
+    ax1.set_xlabel(r"Relative Mean Shift", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
+    ax1.set_ylabel("")
+    ax1.set_yticks([])
+    ax1.set_xlim(-0.8, 0.8)
+    ax1.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, bottom=True, width=0.7, length=3, pad=2)
+    ax1.spines["top"].set_visible(False)
+    ax1.spines["right"].set_visible(False)
+    ax1.spines["left"].set_visible(False)
+    ax1.spines["bottom"].set_color("black")
+    ax1.grid(visible=True, which="major", linestyle="--", linewidth=0.7, alpha=0.7)
+    # Add counts on top of bars
+    for p in ax1.patches:
+        if p.get_height() > 0:
+            ax1.text(p.get_x() + p.get_width() / 2, p.get_height() + 0.7,
+                    f'{int(p.get_height())}', ha='center', va='bottom', fontsize=PAPER_ANNOTFONTSIZE)
 
-        ax2 = fig.add_subplot(gs[1, 0])
-        sns.histplot(
-            data=df,
-            x="rel_std",
-            ax=ax2,
-            color=base_color,
-            bins=16,
-            alpha=0.7,
-            edgecolor=edge_color,
-            linewidth=0.7,
-        )
-        ax2.set_xlabel(r"Relative Standard Deviation", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
-        ax2.set_ylabel("")
-        ax2.set_yticks([])
-        ax2.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, bottom=True, width=0.7, length=3, pad=2)
-        ax2.spines["top"].set_visible(False)
-        ax2.spines["right"].set_visible(False)
-        ax2.spines["left"].set_visible(False)
-        ax2.spines["bottom"].set_color("black")
-        ax2.grid(visible=True, which="major", linestyle="--", linewidth=0.7, alpha=0.7)
-        # Add counts on top of bars
-        for p in ax2.patches:
-            if p.get_height() > 0:
-                ax2.text(p.get_x() + p.get_width() / 2, p.get_height() + 0.7,
-                        f'{int(p.get_height())}', ha='center', va='bottom', fontsize=PAPER_ANNOTFONTSIZE)
+    ax2 = fig.add_subplot(gs[1, 0])
+    sns.histplot(
+        data=df,
+        x="rel_std",
+        ax=ax2,
+        color=base_color,
+        bins=16,
+        alpha=0.7,
+        edgecolor=edge_color,
+        linewidth=0.7,
+    )
+    ax2.set_xlabel(r"Relative Standard Deviation", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
+    ax2.set_ylabel("")
+    ax2.set_yticks([])
+    ax2.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, bottom=True, width=0.7, length=3, pad=2)
+    ax2.spines["top"].set_visible(False)
+    ax2.spines["right"].set_visible(False)
+    ax2.spines["left"].set_visible(False)
+    ax2.spines["bottom"].set_color("black")
+    ax2.grid(visible=True, which="major", linestyle="--", linewidth=0.7, alpha=0.7)
+    # Add counts on top of bars
+    for p in ax2.patches:
+        if p.get_height() > 0:
+            ax2.text(p.get_x() + p.get_width() / 2, p.get_height() + 0.7,
+                    f'{int(p.get_height())}', ha='center', va='bottom', fontsize=PAPER_ANNOTFONTSIZE)
 
-        ax3 = fig.add_subplot(gs[:, 1])
-        sns.histplot(
-            data=df,
-            x="modality",
-            ax=ax3,
-            color=base_color,
-            edgecolor=edge_color,
-            linewidth=0.7,
-            alpha=0.7,
-            discrete=True,
-            shrink=0.6,
-        )
-        ax3.set_xlabel("")
-        ax3.set_ylabel("")
-        ax3.set_yticks([])
-        # align at top right corner
-        ax3.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, rotation=0, bottom=True, width=0.7, length=3, pad=2)
-        ax3.spines["top"].set_visible(False)
-        ax3.spines["right"].set_visible(False)
-        ax3.spines["left"].set_visible(False)
-        ax3.spines["bottom"].set_color("black")
-        ax3.grid(visible=True, which="major", linestyle="--", linewidth=0.7, alpha=0.7)
-        # Add counts on top of bars
-        for p in ax3.patches:
-            if p.get_height() > 0:
-                ax3.text(p.get_x() + p.get_width() / 2, p.get_height() + 0.7,
-                        f'{int(p.get_height())}', ha='center', va='bottom', fontsize=PAPER_ANNOTFONTSIZE)
-        save_paper_figure(fig, "figures/out/rq3_distributional_characteristics.pdf")
+    ax3 = fig.add_subplot(gs[:, 1])
+    sns.histplot(
+        data=df,
+        x="modality",
+        ax=ax3,
+        color=base_color,
+        edgecolor=edge_color,
+        linewidth=0.7,
+        alpha=0.7,
+        discrete=True,
+        shrink=0.6,
+    )
+    ax3.set_xlabel("")
+    ax3.set_ylabel("")
+    ax3.set_yticks([])
+    # align at top right corner
+    ax3.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE, rotation=0, bottom=True, width=0.7, length=3, pad=2)
+    ax3.spines["top"].set_visible(False)
+    ax3.spines["right"].set_visible(False)
+    ax3.spines["left"].set_visible(False)
+    ax3.spines["bottom"].set_color("black")
+    ax3.grid(visible=True, which="major", linestyle="--", linewidth=0.7, alpha=0.7)
+    # Add counts on top of bars
+    for p in ax3.patches:
+        if p.get_height() > 0:
+            ax3.text(p.get_x() + p.get_width() / 2, p.get_height() + 0.7,
+                    f'{int(p.get_height())}', ha='center', va='bottom', fontsize=PAPER_ANNOTFONTSIZE)
+    save_paper_figure(fig, "figures/out/rq3_distributional_characteristics.pdf")
 
 if __name__ == "__main__":
     cli()

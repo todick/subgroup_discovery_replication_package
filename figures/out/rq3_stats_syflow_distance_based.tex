@@ -1,16 +1,14 @@
 \begin{tabular}{lrrrrrrrrrr}
 \toprule
-\multicolumn{1}{l}{System} &  $|\mathcal{C}|$ &  \multicolumn{1}{r}{$|\optionSpace|$} &  $|\mathcal{S}|$ &  \multicolumn{1}{r}{$|\restOptionSpace|$} &  $|s|_{\text{\tiny min}}$ &  $|s|_{\text{\tiny max}}$ &  \multicolumn{1}{r}{$\overline{|s|}$} &  $\overline{J}$ &  $\overline{\text{cov}(s)}$ &  ${\text{cov}(\cup_{i=0}^k s_i)}$ \\
+\multicolumn{1}{l}{System} & $|\mathcal{C}|$ & \multicolumn{1}{r}{$|\optionSpace|$} & $|\mathcal{S}|$ & \multicolumn{1}{r}{$|\restOptionSpace|$} & $|s|_{\text{\tiny min}}$ & $|s|_{\text{\tiny max}}$ & \multicolumn{1}{r}{$\overline{|s|}$} & $\overline{J}$ & $\overline{\text{cov}(s)}$ & ${\text{cov}(\cup_{i=1}^{|\mathcal{S}|} \confSubspace{s_i})}$ \\
 \midrule
-               \textsc{7z} &            68640 &                                    12 &                5 &                                         4 &                         2 &                         3 &                                  2.40 &            0.09 &                        0.23 &                              0.77 \\
-            \textsc{BDB-C} &             2560 &                                    16 &                5 &                                         6 &                         3 &                         5 &                                  4.00 &            0.12 &                        0.30 &                              0.90 \\
-             \textsc{Dune} &             2304 &                                    14 &                5 &                                        10 &                         2 &                         4 &                                  3.00 &            0.05 &                        0.14 &                              0.60 \\
-      \textsc{HIPA$^{cc}$} &            13485 &                                    31 &                5 &                                        23 &                         5 &                        12 &                                  8.40 &            0.17 &                        0.29 &                              0.83 \\
-           \textsc{JavaGC} &           193536 &                                    13 &                5 &                                         4 &                         2 &                         3 &                                  2.40 &            0.09 &                        0.22 &                              0.77 \\
-             \textsc{LLVM} &             1024 &                                    10 &                5 &                                         4 &                         2 &                         3 &                                  2.60 &            0.08 &                        0.17 &                              0.62 \\
-            \textsc{lrzip} &              432 &                                    10 &                5 &                                         7 &                         2 &                         3 &                                  2.60 &            0.07 &                        0.23 &                              0.82 \\
-            \textsc{Polly} &            60000 &                                    23 &                5 &                                         7 &                         2 &                         3 &                                  2.40 &            0.07 &                        0.23 &                              0.88 \\
-              \textsc{VP9} &           216000 &                                    17 &                3 &                                         3 &                         1 &                         3 &                                  1.40 &            0.03 &                        0.35 &                              1.00 \\
-             \textsc{x264} &             1152 &                                     9 &                4 &                                         4 &                         2 &                         3 &                                  2.20 &            0.12 &                        0.23 &                              0.71 \\
+\textsc{7z} & 68640 & 12 & 5 & 4 & 2 & 3 & 2.40 & 0.09 & 0.23 & 0.77 \\
+\textsc{BDB-C} & 2560 & 16 & 5 & 6 & 3 & 5 & 4.00 & 0.15 & 0.30 & 0.90 \\
+\textsc{Dune} & 2304 & 14 & 5 & 10 & 2 & 4 & 3.00 & 0.05 & 0.14 & 0.60 \\
+\textsc{HIPA$^{cc}$} & 13485 & 31 & 5 & 23 & 5 & 12 & 8.40 & 0.17 & 0.29 & 0.83 \\
+\textsc{JavaGC} & 193536 & 13 & 5 & 4 & 2 & 3 & 2.40 & 0.09 & 0.22 & 0.77 \\
+\textsc{LLVM} & 1024 & 10 & 5 & 4 & 2 & 3 & 2.60 & 0.08 & 0.17 & 0.62 \\
+\textsc{Polly} & 60000 & 23 & 4 & 7 & 2 & 3 & 2.50 & 0.17 & 0.24 & 0.62 \\
+\textsc{VP9} & 216000 & 17 & 3 & 3 & 1 & 3 & 1.67 & 0.03 & 0.35 & 1.00 \\
 \bottomrule
 \end{tabular}

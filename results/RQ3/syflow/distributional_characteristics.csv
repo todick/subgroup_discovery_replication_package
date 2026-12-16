@@ -1,78 +1,73 @@
 dataset,casestudy,rule,sg_idx,mean_shift,rel_std,skewness,modality
-distance_based,7z,BZip2 $\wedge$ x <= 6.00,0,-0.0685,0.0581,3.2601,Unimodal
-distance_based,7z,$\neg$BZip2 $\wedge$ x <= 4.00,1,-0.1276,0.0535,4.6947,Unimodal
-distance_based,7z,$\neg$BZip2 $\wedge$ $\neg$PPMd $\wedge$ x >= 8.00,2,0.1710,0.7343,3.8076,Bimodal
-distance_based,7z,PPMd $\wedge$ x <= 6.00,3,-0.1330,0.0313,4.6949,Unimodal
-distance_based,7z,$\neg$Deflate $\wedge$ $\neg$PPMd $\wedge$ x <= 4.00,4,-0.1030,0.1146,3.8743,Unimodal
-distance_based,BerkeleyDBC,PAGESIZE >= 4.00 $\wedge$ HAVE_CRYPTO $\wedge$ $\neg$HAVE_REPLICATION.1 $\wedge$ $\neg$HAVE_VERIFY.1,0,0.2767,1.0503,1.8318,Multimodal
-distance_based,BerkeleyDBC,PAGESIZE >= 4.00 $\wedge$ $\neg$HAVE_CRYPTO $\wedge$ HAVE_REPLICATION.1,1,-0.1972,0.0156,4.6949,Unimodal
-distance_based,BerkeleyDBC,PAGESIZE = 32.00 $\wedge$ HAVE_CRYPTO $\wedge$ $\neg$HAVE_HASH.1 $\wedge$ $\neg$HAVE_REPLICATION.1 $\wedge$ $\neg$HAVE_VERIFY.1,2,0.7762,0.0525,4.6949,Unimodal
-distance_based,BerkeleyDBC,HAVE_CRYPTO $\wedge$ $\neg$HAVE_HASH.1 $\wedge$ $\neg$HAVE_REPLICATION.1 $\wedge$ $\neg$HAVE_SEQUENCE.1 $\wedge$ $\neg$HAVE_VERIFY.1,3,0.1924,1.0921,1.4875,Multimodal
-distance_based,BerkeleyDBC,$\neg$HAVE_HASH $\wedge$ PAGESIZE >= 4.00 $\wedge$ $\neg$HAVE_CRYPTO,4,-0.1901,0.0469,4.5545,Unimodal
-distance_based,Dune,SeqSOR $\wedge$ cells_54,0,0.0274,0.9938,4.2280,Multimodal
-distance_based,Dune,SeqGS $\wedge$ $\neg$cells_54 $\wedge$ $\neg$cells_55 $\wedge$ PostSmooting >= 2.00,1,-0.0385,0.3524,3.5527,Unimodal
-distance_based,Dune,SeqSOR $\wedge$ $\neg$cells_50 $\wedge$ $\neg$cells_51 $\wedge$ $\neg$cells_54,2,0.0193,1.0038,2.4479,Multimodal
-distance_based,Dune,$\neg$GradientSolver $\wedge$ SeqSOR $\wedge$ cells_53,3,0.0250,0.8955,3.1155,Multimodal
-distance_based,Dune,SeqGS $\wedge$ cells_52,4,-0.0154,0.9478,3.4537,Multimodal
-distance_based,Hipacc,OpenCL $\wedge$ $\neg$TextureMemory $\wedge$ $\neg$bs_1024x1 $\wedge$ $\neg$bs_128x8 $\wedge$ $\neg$bs_256x4 $\wedge$ $\neg$bs_32x16 $\wedge$ $\neg$bs_32x2 $\wedge$ $\neg$bs_32x32 $\wedge$ $\neg$bs_512x2 $\wedge$ $\neg$bs_64x1 $\wedge$ $\neg$bs_64x16 $\wedge$ pixelPerThread >= 3.00,0,0.0128,1.0446,3.9531,Multimodal
-distance_based,Hipacc,$\neg$LocalMemory $\wedge$ $\neg$bs_128x1 $\wedge$ $\neg$bs_128x2 $\wedge$ $\neg$bs_128x4 $\wedge$ $\neg$bs_256x1 $\wedge$ $\neg$bs_32x1 $\wedge$ $\neg$bs_64x2 $\wedge$ $\neg$bs_64x4,1,-0.0881,0.3067,3.3074,Unimodal
-distance_based,Hipacc,LocalMemory $\wedge$ $\neg$bs_1024x1 $\wedge$ $\neg$bs_128x1 $\wedge$ $\neg$bs_128x2 $\wedge$ $\neg$bs_32x4 $\wedge$ $\neg$bs_32x8 $\wedge$ $\neg$bs_64x2 $\wedge$ $\neg$bs_64x4,2,0.1601,0.9774,1.4155,Multimodal
-distance_based,Hipacc,$\neg$Array2D $\wedge$ $\neg$LocalMemory $\wedge$ $\neg$bs_1024x1 $\wedge$ $\neg$bs_32x1 $\wedge$ $\neg$bs_512x2,3,-0.1068,0.2257,4.1238,Unimodal
-distance_based,Hipacc,LocalMemory $\wedge$ $\neg$bs_1024x1 $\wedge$ $\neg$bs_128x1 $\wedge$ $\neg$bs_128x2 $\wedge$ $\neg$bs_32x2 $\wedge$ $\neg$bs_32x4 $\wedge$ $\neg$bs_32x8 $\wedge$ $\neg$bs_64x2 $\wedge$ $\neg$bs_64x4,4,0.1755,0.9526,1.4312,Multimodal
-distance_based,JavaGC,NewRatio >= 8.00 $\wedge$ UseAdaptiveSizePolicy,0,0.2373,1.0129,2.1099,Multimodal
-distance_based,JavaGC,NewRatio <= 8.00 $\wedge$ $\neg$UseAdaptiveSizePolicy,1,-0.0990,0.0803,4.0703,Unimodal
-distance_based,JavaGC,NewRatio = 32.00 $\wedge$ $\neg$UseAdaptiveSizePolicy,2,-0.0250,0.2115,2.7670,Bimodal
-distance_based,JavaGC,NewRatio <= 8.00 $\wedge$ SurvivorRatio != 1.00 $\wedge$ UseAdaptiveGCBoundary,3,-0.0679,0.4327,4.2298,Unimodal
-distance_based,JavaGC,NewRatio >= 16.00 $\wedge$ SurvivorRatio != 1.00 $\wedge$ UseAdaptiveSizePolicy,4,0.2645,0.4512,2.9006,Bimodal
-distance_based,LLVM,inline $\wedge$ licm,0,0.2669,0.4808,1.2899,Multimodal
-distance_based,LLVM,$\neg$gvn $\wedge$ $\neg$instcombine $\wedge$ $\neg$licm,1,-0.4002,0.3146,1.3156,Bimodal
-distance_based,LLVM,gvn $\wedge$ $\neg$inline $\wedge$ $\neg$licm,2,-0.0319,0.4844,1.1334,Bimodal
-distance_based,LLVM,$\neg$gvn $\wedge$ $\neg$instcombine,3,-0.1894,1.2751,1.3020,Multimodal
-distance_based,LLVM,gvn $\wedge$ instcombine $\wedge$ licm,4,0.2876,0.4047,1.4890,Multimodal
-distance_based,LRZip,compressionLrzip $\wedge$ level >= 3.00,0,0.0082,0.3033,3.3978,Bimodal
-distance_based,LRZip,$\neg$compressionBzip2 $\wedge$ $\neg$compressionLrzip $\wedge$ level >= 4.00,1,0.0573,1.4225,4.3353,Unimodal
-distance_based,LRZip,$\neg$compression $\wedge$ $\neg$compressionBzip2 $\wedge$ $\neg$encryption,2,-0.0942,0.0021,4.6949,Unimodal
-distance_based,LRZip,compression $\wedge$ $\neg$compressionGzip $\wedge$ $\neg$compressionLzo,3,0.0882,1.2709,2.6343,Bimodal
-distance_based,LRZip,compressionGzip $\wedge$ level <= 7.00,4,-0.0829,0.0208,4.6949,Unimodal
-distance_based,Polly,min $\wedge$ polly $\wedge$ value_based,0,-0.3590,1.4614,0.9965,Multimodal
-distance_based,Polly,memory_based $\wedge$ $\neg$parallel,1,0.0713,0.0709,4.3688,Bimodal
-distance_based,Polly,none $\wedge$ $\neg$parallel,3,-0.0063,0.8752,4.3577,Multimodal
-distance_based,Polly,none $\wedge$ $\neg$parallel $\wedge$ polly_parallel,4,-0.0075,0.8738,4.3851,Multimodal
-distance_based,VP9,good $\wedge$ $\neg$lossless $\wedge$ bitRate = 1500.00,0,-0.4416,0.0057,4.6859,Unimodal
-distance_based,VP9,lossless,1,0.4624,0.0805,2.6719,Unimodal
-distance_based,VP9,$\neg$lossless,2,-0.4624,0.0231,4.6948,Unimodal
-workload,batik,pdf,0,-0.2026,0.1436,2.1500,Bimodal
-workload,batik,$\neg$validate $\wedge$ $\neg$pdf,1,0.0206,1.0549,1.3121,Bimodal
-workload,batik,validate $\wedge$ $\neg$pdf $\wedge$ resolution != 8294400.00,2,-0.1349,0.4976,2.2172,Bimodal
-workload,batik,$\neg$pdf $\wedge$ resolution = 8294400.00,3,0.4833,0.1448,2.2152,Unimodal
-workload,dconvert,$\neg$iosCreateImagesetFolders $\wedge$ $\neg$ios $\wedge$ $\neg$web $\wedge$ $\neg$win $\wedge$ threads = 10.00,0,0.2593,0.5836,3.0065,Bimodal
-workload,dconvert,$\neg$android $\wedge$ ios $\wedge$ $\neg$androidMipmapInsteadOfDrawable $\wedge$ $\neg$androidIncludeLdpiTvdpi,1,-0.2814,0.0382,4.5956,Unimodal
-workload,dconvert,$\neg$iosCreateImagesetFolders $\wedge$ $\neg$android $\wedge$ $\neg$ios $\wedge$ $\neg$androidMipmapInsteadOfDrawable $\wedge$ $\neg$androidIncludeLdpiTvdpi,2,-0.2724,0.5787,3.0315,Unimodal
-workload,dconvert,$\neg$iosCreateImagesetFolders $\wedge$ android $\wedge$ $\neg$ios $\wedge$ $\neg$web $\wedge$ $\neg$win,3,0.2532,0.5816,2.8724,Bimodal
-workload,dconvert,$\neg$android $\wedge$ $\neg$androidMipmapInsteadOfDrawable $\wedge$ $\neg$androidIncludeLdpiTvdpi,4,-0.2770,0.4062,3.0079,Bimodal
-workload,h2,RECOMPILE_ALWAYS,0,-0.2033,0.3448,2.5558,Bimodal
-workload,h2,$\neg$PAGE_STORE_TRIM $\wedge$ $\neg$RECOMPILE_ALWAYS $\wedge$ MVSTORE,1,0.5584,0.1415,2.6498,Bimodal
-workload,h2,$\neg$MVSTORE,3,-0.2106,0.2381,2.0637,Bimodal
-workload,h2,$\neg$PAGE_STORE_TRIM $\wedge$ MVSTORE,4,0.3252,0.9051,1.7376,Multimodal
-workload,jump3r,$\neg$Mono $\wedge$ Resampling >= 44.00,0,0.1040,0.8677,1.5898,Bimodal
-workload,jump3r,Freeformat $\wedge$ SwapBytes $\wedge$ $\neg$ReplayGainAccurate $\wedge$ Resampling = 8.00,1,-0.1078,0.1424,3.3667,Unimodal
-workload,jump3r,$\neg$Mono $\wedge$ Resampling != 8.00,2,0.0502,0.9183,1.4299,Multimodal
-workload,kanzi,ROLZX $\wedge$ $\neg$Huffman $\wedge$ blocksize = 1000000000.00,0,0.0282,0.4833,2.0956,Bimodal
-workload,kanzi,$\neg$ROLZX $\wedge$ $\neg$TPAQ $\wedge$ $\neg$BWTS $\wedge$ $\neg$SRT $\wedge$ $\neg$BWT $\wedge$ $\neg$TPAQX $\wedge$ $\neg$ROLZ $\wedge$ $\neg$ANS1,1,-0.1036,0.0449,4.6949,Unimodal
-workload,kanzi,RANK $\wedge$ skip $\wedge$ $\neg$Huffman $\wedge$ blocksize = 1000000000.00,2,0.0187,0.4244,2.4332,Bimodal
-workload,kanzi,$\neg$ROLZX $\wedge$ $\neg$TPAQ $\wedge$ $\neg$BWTS $\wedge$ $\neg$SRT $\wedge$ $\neg$BWT $\wedge$ $\neg$TPAQX $\wedge$ $\neg$ROLZ,3,-0.0987,0.1333,4.6782,Unimodal
-workload,kanzi,$\neg$ROLZX $\wedge$ $\neg$TPAQ $\wedge$ $\neg$BWTS $\wedge$ $\neg$SRT $\wedge$ $\neg$BWT $\wedge$ $\neg$TPAQX,4,-0.0982,0.1353,4.6757,Unimodal
-workload,x264,intra-refresh $\wedge$ no-psy $\wedge$ cpu-independent $\wedge$ no-asm,0,0.0380,0.1022,2.9693,Unimodal
-workload,x264,$\neg$no-asm,1,-0.2192,0.0656,3.5103,Unimodal
-workload,x264,no-asm,2,0.2041,0.7623,1.6001,Multimodal
-workload,x264,$\neg$intra-refresh $\wedge$ $\neg$no-psy,3,0.0051,1.2518,3.2346,Multimodal
-workload,x264,intra-refresh $\wedge$ no-psy $\wedge$ non-deterministic,4,0.0060,0.5672,2.3169,Bimodal
-workload,xz,$\neg$hc3 $\wedge$ Dict $\wedge$ BlockSize,0,0.0802,0.7555,3.0687,Multimodal
-workload,xz,$\neg$Nice $\wedge$ $\neg$Dict $\wedge$ $\neg$Multithreading,1,-0.1804,0.0404,4.6696,Unimodal
-workload,xz,hc3 $\wedge$ $\neg$bt2 $\wedge$ Depth $\wedge$ Dict $\wedge$ Dist $\wedge$ BlockSize,2,0.7428,0.0296,4.6865,Unimodal
-workload,xz,$\neg$Nice $\wedge$ $\neg$Dict,3,-0.1860,0.0678,4.5389,Unimodal
-workload,xz,$\neg$bt2 $\wedge$ Depth $\wedge$ Dict $\wedge$ Dist $\wedge$ BlockSize,4,0.3369,1.2447,2.1756,Bimodal
-workload,z3,debug_ref_count $\wedge$ proof,0,-0.5170,0.0201,4.6944,Unimodal
-workload,z3,$\neg$debug_ref_count $\wedge$ $\neg$proof,1,0.2943,0.0142,4.6948,Unimodal
-workload,z3,debug_ref_count $\wedge$ $\neg$proof,2,0.4331,0.0181,4.0916,Unimodal
-workload,z3,$\neg$debug_ref_count $\wedge$ proof,3,-0.2120,0.0210,4.6004,Unimodal
+distance_based,7z,BZip2 $\wedge$ x $\leq$ 6.00,0,-0.06853446283803163,0.058070247585467256,3.2601432891000965,Unimodal
+distance_based,7z,$\neg$BZip2 $\wedge$ x $\leq$ 4.00,1,-0.12761706604863662,0.05345875851295931,4.69466086832212,Unimodal
+distance_based,7z,$\neg$BZip2 $\wedge$ $\neg$PPMd $\wedge$ x $\geq$ 8.00,2,0.17100439861798444,0.7342527932491669,3.807569914094073,Bimodal
+distance_based,7z,PPMd $\wedge$ x $\leq$ 6.00,3,-0.13304125292757446,0.031278133516028456,4.694855340334425,Unimodal
+distance_based,7z,$\neg$Deflate $\wedge$ $\neg$PPMd $\wedge$ x $\leq$ 4.00,4,-0.10295173838662575,0.11461292000413024,3.8742991011143064,Unimodal
+distance_based,BerkeleyDBC,PAGESIZE $\geq$ 4.00 $\wedge$ HAVE_CRYPTO $\wedge$ $\neg$HAVE_REPLICATION.1 $\wedge$ $\neg$HAVE_VERIFY.1,0,0.2767333126546331,1.0503198901347837,1.8317596938271161,Multimodal
+distance_based,BerkeleyDBC,PAGESIZE $\geq$ 4.00 $\wedge$ $\neg$HAVE_CRYPTO $\wedge$ HAVE_REPLICATION.1,1,-0.19720597940297463,0.015642452430707162,4.694855340334423,Unimodal
+distance_based,BerkeleyDBC,PAGESIZE $=$ 32.00 $\wedge$ HAVE_CRYPTO $\wedge$ $\neg$HAVE_HASH.1 $\wedge$ $\neg$HAVE_REPLICATION.1 $\wedge$ $\neg$HAVE_VERIFY.1,2,0.7762250138721586,0.05250581384536673,4.694855340334425,Unimodal
+distance_based,BerkeleyDBC,HAVE_CRYPTO $\wedge$ $\neg$HAVE_HASH.1 $\wedge$ $\neg$HAVE_REPLICATION.1 $\wedge$ $\neg$HAVE_SEQUENCE.1 $\wedge$ $\neg$HAVE_VERIFY.1,3,0.19238070816610067,1.092109776707184,1.4874529613076897,Multimodal
+distance_based,BerkeleyDBC,$\neg$HAVE_HASH $\wedge$ PAGESIZE $\geq$ 4.00 $\wedge$ $\neg$HAVE_CRYPTO,4,-0.19006431253469874,0.04686622140023359,4.554512989863446,Unimodal
+distance_based,Dune,SeqSOR $\wedge$ cells_54,0,0.027425797421412736,0.993825657229832,4.227986255567715,Multimodal
+distance_based,Dune,SeqGS $\wedge$ $\neg$cells_54 $\wedge$ $\neg$cells_55 $\wedge$ PostSmooting $\geq$ 2.00,1,-0.03850477412613789,0.3524383341403744,3.552715765677049,Unimodal
+distance_based,Dune,SeqSOR $\wedge$ $\neg$cells_50 $\wedge$ $\neg$cells_51 $\wedge$ $\neg$cells_54,2,0.019278773725831623,1.0038107573893744,2.447903821536478,Multimodal
+distance_based,Dune,$\neg$GradientSolver $\wedge$ SeqSOR $\wedge$ cells_53,3,0.024983212242495476,0.8954711435021767,3.115540518893078,Multimodal
+distance_based,Dune,SeqGS $\wedge$ cells_52,4,-0.01535390245315233,0.9477557913879194,3.453729710318587,Multimodal
+distance_based,Hipacc,OpenCL $\wedge$ $\neg$TextureMemory $\wedge$ $\neg$bs_1024x1 $\wedge$ $\neg$bs_128x8 $\wedge$ $\neg$bs_256x4 $\wedge$ $\neg$bs_32x16 $\wedge$ $\neg$bs_32x2 $\wedge$ $\neg$bs_32x32 $\wedge$ $\neg$bs_512x2 $\wedge$ $\neg$bs_64x1 $\wedge$ $\neg$bs_64x16 $\wedge$ pixelPerThread $\geq$ 3.00,0,0.01283101089978127,1.044644197300641,3.9531410344012308,Multimodal
+distance_based,Hipacc,$\neg$LocalMemory $\wedge$ $\neg$bs_128x1 $\wedge$ $\neg$bs_128x2 $\wedge$ $\neg$bs_128x4 $\wedge$ $\neg$bs_256x1 $\wedge$ $\neg$bs_32x1 $\wedge$ $\neg$bs_64x2 $\wedge$ $\neg$bs_64x4,1,-0.08807336155050723,0.3067159029824913,3.3073698887591005,Unimodal
+distance_based,Hipacc,LocalMemory $\wedge$ $\neg$bs_1024x1 $\wedge$ $\neg$bs_128x1 $\wedge$ $\neg$bs_128x2 $\wedge$ $\neg$bs_32x4 $\wedge$ $\neg$bs_32x8 $\wedge$ $\neg$bs_64x2 $\wedge$ $\neg$bs_64x4,2,0.16011762476777336,0.9774359948112822,1.4154655516770656,Multimodal
+distance_based,Hipacc,$\neg$Array2D $\wedge$ $\neg$LocalMemory $\wedge$ $\neg$bs_1024x1 $\wedge$ $\neg$bs_32x1 $\wedge$ $\neg$bs_512x2,3,-0.1068151456543228,0.22566556971985666,4.123800392650476,Unimodal
+distance_based,Hipacc,LocalMemory $\wedge$ $\neg$bs_1024x1 $\wedge$ $\neg$bs_128x1 $\wedge$ $\neg$bs_128x2 $\wedge$ $\neg$bs_32x2 $\wedge$ $\neg$bs_32x4 $\wedge$ $\neg$bs_32x8 $\wedge$ $\neg$bs_64x2 $\wedge$ $\neg$bs_64x4,4,0.1755303260540531,0.9525545580251161,1.4312171618542473,Multimodal
+distance_based,JavaGC,NewRatio $\geq$ 8.00 $\wedge$ UseAdaptiveSizePolicy,0,0.2372846394369978,1.012939341288206,2.109882427127119,Multimodal
+distance_based,JavaGC,NewRatio $\leq$ 8.00 $\wedge$ $\neg$UseAdaptiveSizePolicy,1,-0.09899392034306354,0.08032079741869325,4.0703123336811995,Unimodal
+distance_based,JavaGC,NewRatio $=$ 32.00 $\wedge$ $\neg$UseAdaptiveSizePolicy,2,-0.025000767838063785,0.2115173423563076,2.7669702299348624,Bimodal
+distance_based,JavaGC,NewRatio $\leq$ 8.00 $\wedge$ SurvivorRatio $\neq$ 1.00 $\wedge$ UseAdaptiveGCBoundary,3,-0.06794937010092628,0.4326539488170632,4.229773357413501,Unimodal
+distance_based,JavaGC,NewRatio $\geq$ 16.00 $\wedge$ SurvivorRatio $\neq$ 1.00 $\wedge$ UseAdaptiveSizePolicy,4,0.264528482922672,0.4511907980169692,2.9006364047683797,Bimodal
+distance_based,LLVM,inline $\wedge$ licm,0,0.26691480832338643,0.4808472520150326,1.289888538224792,Multimodal
+distance_based,LLVM,$\neg$gvn $\wedge$ $\neg$instcombine $\wedge$ $\neg$licm,1,-0.40024453684367206,0.31461198537710133,1.315587730086328,Bimodal
+distance_based,LLVM,gvn $\wedge$ $\neg$inline $\wedge$ $\neg$licm,2,-0.03190921464797071,0.4843848200601425,1.1334342045028583,Bimodal
+distance_based,LLVM,$\neg$gvn $\wedge$ $\neg$instcombine,3,-0.18938292437350615,1.275105910123676,1.3019769034591373,Multimodal
+distance_based,LLVM,gvn $\wedge$ instcombine $\wedge$ licm,4,0.28762986649761063,0.4046529767300211,1.4890335527505503,Multimodal
+distance_based,Polly,min $\wedge$ polly $\wedge$ value_based,0,-0.3590395280146779,1.4614251157217262,0.9964727847470777,Multimodal
+distance_based,Polly,memory_based $\wedge$ $\neg$parallel,1,0.07127245206556569,0.07092277210237413,4.368845023618032,Bimodal
+distance_based,Polly,none $\wedge$ $\neg$parallel,3,-0.006288141898022242,0.8752067458091498,4.3576810623433335,Multimodal
+distance_based,Polly,none $\wedge$ $\neg$parallel $\wedge$ polly_parallel,4,-0.007524517631403981,0.8738005048783593,4.385081347945308,Multimodal
+distance_based,VP9,good $\wedge$ $\neg$lossless $\wedge$ bitRate $=$ 1500.00,0,-0.44158291873871364,0.0056759156492970034,4.685948837028534,Unimodal
+distance_based,VP9,lossless,1,0.4623877382329759,0.0805270114749257,2.671887348067756,Unimodal
+distance_based,VP9,$\neg$lossless,2,-0.46238773823297596,0.023132570241858427,4.694770019546467,Unimodal
+workload,batik,pdf,0,-0.2026361503380503,0.14355815568551955,2.149986952272358,Bimodal
+workload,batik,$\neg$validate $\wedge$ $\neg$pdf,1,0.020608589285316246,1.0548754153844546,1.3120576761921476,Bimodal
+workload,batik,validate $\wedge$ $\neg$pdf $\wedge$ resolution $\neq$ 8294400.00,2,-0.1348761458342642,0.4975923148620854,2.2171598269644126,Bimodal
+workload,batik,$\neg$pdf $\wedge$ resolution $=$ 8294400.00,3,0.48328803858713515,0.1447598675133483,2.2152492651223077,Unimodal
+workload,dconvert,$\neg$iosCreateImagesetFolders $\wedge$ $\neg$ios $\wedge$ $\neg$web $\wedge$ $\neg$win $\wedge$ threads $=$ 10.00,0,0.25925662461025994,0.5836288785097216,3.0065377093508907,Bimodal
+workload,dconvert,$\neg$android $\wedge$ ios $\wedge$ $\neg$androidMipmapInsteadOfDrawable $\wedge$ $\neg$androidIncludeLdpiTvdpi,1,-0.28144628215065626,0.03819550209020728,4.595641936887614,Unimodal
+workload,dconvert,$\neg$iosCreateImagesetFolders $\wedge$ $\neg$android $\wedge$ $\neg$ios $\wedge$ $\neg$androidMipmapInsteadOfDrawable $\wedge$ $\neg$androidIncludeLdpiTvdpi,2,-0.272446329931104,0.5786728256095943,3.031453512122383,Unimodal
+workload,dconvert,$\neg$iosCreateImagesetFolders $\wedge$ android $\wedge$ $\neg$ios $\wedge$ $\neg$web $\wedge$ $\neg$win,3,0.25320700818768727,0.5816100808588612,2.872396694899734,Bimodal
+workload,dconvert,$\neg$android $\wedge$ $\neg$androidMipmapInsteadOfDrawable $\wedge$ $\neg$androidIncludeLdpiTvdpi,4,-0.27703825601711696,0.40616388608819987,3.007887087917076,Bimodal
+workload,h2,RECOMPILE_ALWAYS,0,-0.203253801964488,0.34479903719898614,2.555789690359663,Bimodal
+workload,h2,$\neg$PAGE_STORE_TRIM $\wedge$ $\neg$RECOMPILE_ALWAYS $\wedge$ MVSTORE,1,0.5583863029177576,0.14148539192561682,2.6497803490104053,Bimodal
+workload,h2,$\neg$MVSTORE,3,-0.21059912378510687,0.2380683624188126,2.0636526538663147,Bimodal
+workload,h2,$\neg$PAGE_STORE_TRIM $\wedge$ MVSTORE,4,0.3252220843868969,0.9051432404971732,1.7375972327552451,Multimodal
+workload,jump3r,$\neg$Mono $\wedge$ Resampling $\geq$ 44.00,0,0.10398815049934212,0.8677400750646435,1.5897888994996703,Bimodal
+workload,jump3r,Freeformat $\wedge$ SwapBytes $\wedge$ $\neg$ReplayGainAccurate $\wedge$ Resampling $=$ 8.00,1,-0.1078423969274024,0.1423779658117401,3.3667118380716237,Unimodal
+workload,jump3r,$\neg$Mono $\wedge$ Resampling $\neq$ 8.00,2,0.050213719408970924,0.9183197068174361,1.429858128935479,Multimodal
+workload,kanzi,ROLZX $\wedge$ $\neg$Huffman $\wedge$ blocksize $=$ 1000000000.00,0,0.028190810393975356,0.483285031034321,2.095586672603481,Bimodal
+workload,kanzi,$\neg$ROLZX $\wedge$ $\neg$TPAQ $\wedge$ $\neg$BWTS $\wedge$ $\neg$SRT $\wedge$ $\neg$BWT $\wedge$ $\neg$TPAQX $\wedge$ $\neg$ROLZ $\wedge$ $\neg$ANS1,1,-0.103624459416196,0.044874947570827876,4.694855340334424,Unimodal
+workload,kanzi,RANK $\wedge$ skip $\wedge$ $\neg$Huffman $\wedge$ blocksize $=$ 1000000000.00,2,0.018654972769977456,0.4243891907730419,2.4331524599557244,Bimodal
+workload,kanzi,$\neg$ROLZX $\wedge$ $\neg$TPAQ $\wedge$ $\neg$BWTS $\wedge$ $\neg$SRT $\wedge$ $\neg$BWT $\wedge$ $\neg$TPAQX $\wedge$ $\neg$ROLZ,3,-0.0987489177821771,0.13333036953097285,4.678238283695539,Unimodal
+workload,kanzi,$\neg$ROLZX $\wedge$ $\neg$TPAQ $\wedge$ $\neg$BWTS $\wedge$ $\neg$SRT $\wedge$ $\neg$BWT $\wedge$ $\neg$TPAQX,4,-0.09815693318698454,0.13527675375165651,4.675655514071188,Unimodal
+workload,x264,intra-refresh $\wedge$ no-psy $\wedge$ cpu-independent $\wedge$ no-asm,0,0.037982333516447586,0.10219855259065105,2.9693401758346383,Unimodal
+workload,x264,$\neg$no-asm,1,-0.21921361382329868,0.06558688311015679,3.510291661094407,Unimodal
+workload,x264,no-asm,2,0.2041188798689648,0.7623259797210769,1.6000639406871875,Multimodal
+workload,x264,$\neg$intra-refresh $\wedge$ $\neg$no-psy,3,0.005072483219529347,1.2518368007686889,3.234603495241,Multimodal
+workload,x264,intra-refresh $\wedge$ no-psy $\wedge$ non-deterministic,4,0.005997032053251188,0.5672327418877712,2.316946277194468,Bimodal
+workload,xz,$\neg$hc3 $\wedge$ Dict $\wedge$ BlockSize,0,0.08023447151691109,0.7554582582892557,3.068657493882475,Multimodal
+workload,xz,$\neg$Nice $\wedge$ $\neg$Dict $\wedge$ $\neg$Multithreading,1,-0.1804111383883283,0.04036411887747659,4.669645452835663,Unimodal
+workload,xz,hc3 $\wedge$ $\neg$bt2 $\wedge$ Depth $\wedge$ Dict $\wedge$ Dist $\wedge$ BlockSize,2,0.7428324741369305,0.029636777761893898,4.6865266969592945,Unimodal
+workload,xz,$\neg$Nice $\wedge$ $\neg$Dict,3,-0.18603425322778935,0.06777667503304963,4.538919366412363,Unimodal
+workload,xz,$\neg$bt2 $\wedge$ Depth $\wedge$ Dict $\wedge$ Dist $\wedge$ BlockSize,4,0.336936016217045,1.2446798406732849,2.1755615450607126,Bimodal
+workload,z3,debug_ref_count $\wedge$ proof,0,-0.5169751018131845,0.020101644104963328,4.694449810708551,Unimodal
+workload,z3,$\neg$debug_ref_count $\wedge$ $\neg$proof,1,0.29426863524493063,0.01415096577679034,4.694755221925198,Unimodal
+workload,z3,debug_ref_count $\wedge$ $\neg$proof,2,0.4331386326093157,0.018054091689221844,4.091626852471286,Unimodal
+workload,z3,$\neg$debug_ref_count $\wedge$ proof,3,-0.21201060779098738,0.020978668519265,4.600366567833639,Unimodal

@@ -1,0 +1,4 @@
+method_a,method_b,n,median_a,median_b,statistic,p,rank_biserial,p_holm,significant
+\textsc{Main Effects},\textsc{Stepwise-Interactions}$_\emptyset$,16,1.0,1.5124756493506493,0.0,3.0517578125e-05,-1.0,9.1552734375e-05,True
+\textsc{Main Effects},\textsc{Stepwise-Subspaces}$_\emptyset$,16,1.0,3.2544999999999997,0.0,3.0517578125e-05,-1.0,9.1552734375e-05,True
+\textsc{Stepwise-Interactions}$_\emptyset$,\textsc{Stepwise-Subspaces}$_\emptyset$,16,1.5124756493506493,3.2544999999999997,0.0,3.0517578125e-05,-1.0,9.1552734375e-05,True

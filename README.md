@@ -19,7 +19,7 @@ The ```run.ipynb``` Jupyter Notebook can be used to try various subgroup discove
 - *figures*
   Plots and tables used in the paper as well as the code to generate them
 - *results*
-  Results from our evaluation. In addition to the results presented in the paper, we include results on all systems (```figures/out/full```) and real-world-subspaces found by each method (```figures/out/rq3_real_world```)
+  Results from our evaluation. In addition to the results presented in the paper, we include results on all systems (```figures/out/rq1_rq2_full```) and real-world-subspaces found by each method (```figures/out/rq3_real_world```)
 - *scripts*
   Helper scripts to run our evaluation on a SLURM cluster
 - *src*
@@ -57,10 +57,12 @@ Each test family is written to `figures/out/stats/<family>.{csv,tex}`. Every tes
 ## CART
 
 As noted in the paper, we provide additional results for CART. By default, CART does not provide an inherent ranking of candidate subgroups. Therefore, we treat each tree node as a candidate subgroup and rank them using Kullback–Leibler divergence.
-We ran our experiments for RQ1 and RQ2 (excluding scalability) using CART, visualized in ```figures/out/full```, and used CART on real world data, visualized in ```figures/out/rq3_real_world/cart_*```. 
+We ran our experiments for RQ1 and RQ2 (excluding scalability) using CART, visualized in ```figures/out/rq1_rq2_full```, and used CART on real world data, visualized in ```figures/out/rq3_real_world/cart_*```. 
 
 CART achieves high F1 scores in RQ1, often outperforming Syflow and RSD. However, this performance is largely an artifact of our experimental design. The synthetic data seeds subspaces into otherwise randomized data, inducing a mean shift tied to exactly the configuration options involved in the seeded subspace. Furthermore, the seeded subspaces are independent and do not overlap, allowing CART to split on exactly the options that describe a certain subspace without being locked out of another. Consequently, our experimental setup presents a near best-case scenario for CART and does not expose its limitations as a subgroup discovery method.
 
 These limitations become evident in the real-world setting. A qualitative analysis shows that CART predominantly identifies redundant subspaces driven by early tree splits, resulting in limited diversity, high overlap, and low aggregate coverage. In addition, CART systematically favors unimodal subspaces concentrated at distributional extremes, thereby missing broader patterns.
 
 Taken together, these findings indicate that CART's strong performance on synthetic benchmarks does not generalize to realistic data, leading us to exclude CART from the our evaluation in the paper.
+
+For performance modeling (RQ4), we also compare CART as a regression model (`--method cart` in `experiments/rq4/feature_selection.py`). For each split, it is fitted with every maximum depth from 1 to 5, and the depth with the best validation R² is kept. `python figures/rq4.py cart-depths` compares them with the two stepwise approaches in `figures/out/rq4_cart/` (table, figure, and per-system CSV). To run all seeds of a system in one process, use `--seed 0 --last_seed 99`. We exclude it from RQ4 in the paper, as the leaves of a tree depend on all splits above them and do not form additive terms like those of performance-influence models.

@@ -1,0 +1,2 @@
+test,n,k,statistic,p,kendall_w,mean \textsc{Main Effects},mean \textsc{Stepwise-Interactions}$_\emptyset$,mean \textsc{Stepwise-Subspaces}$_\emptyset$,rank \textsc{Main Effects},rank \textsc{Stepwise-Interactions}$_\emptyset$,rank \textsc{Stepwise-Subspaces}$_\emptyset$
+Friedman,16,3,20.857142857142858,2.9575287456449236e-05,0.6517857142857143,26.3125,9.73875,17.469375,2.75,1.15625,2.09375

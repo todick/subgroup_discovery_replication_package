@@ -181,3 +181,7 @@ linux/
 # macOS and editor files
 .DS_Store
 .vscode/
+
+# SLURM job files and logs (scripts/job_submitter.py)
+/jobs/
+/logs/

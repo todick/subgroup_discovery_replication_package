@@ -1,15 +1,14 @@
 \begin{tabular}{lrrrrrrrrrr}
 \toprule
-\multicolumn{1}{l}{System} &  $|\mathcal{C}|$ &  \multicolumn{1}{r}{$|\optionSpace|$} &  $|\mathcal{S}|$ &  \multicolumn{1}{r}{$|\restOptionSpace|$} &  $|s|_{\text{\tiny min}}$ &  $|s|_{\text{\tiny max}}$ &  \multicolumn{1}{r}{$\overline{|s|}$} &  $\overline{J}$ &  $\overline{\text{cov}(s)}$ &  ${\text{cov}(\cup_{i=0}^k s_i)}$ \\
+\multicolumn{1}{l}{System} & $|\mathcal{C}|$ & \multicolumn{1}{r}{$|\optionSpace|$} & $|\mathcal{S}|$ & \multicolumn{1}{r}{$|\restOptionSpace|$} & $|s|_{\text{\tiny min}}$ & $|s|_{\text{\tiny max}}$ & \multicolumn{1}{r}{$\overline{|s|}$} & $\overline{J}$ & $\overline{\text{cov}(s)}$ & ${\text{cov}(\cup_{i=1}^{|\mathcal{S}|} \confSubspace{s_i})}$ \\
 \midrule
-            \textsc{batik} &             1919 &                                    12 &                4 &                                         3 &                         1 &                         3 &                                  1.80 &            0.04 &                        0.28 &                              1.00 \\
-         \textsc{dconvert} &             6764 &                                    19 &                5 &                                         8 &                         3 &                         5 &                                  4.40 &            0.14 &                        0.34 &                              1.00 \\
-               \textsc{h2} &             1954 &                                    17 &                4 &                                         3 &                         1 &                         3 &                                  2.00 &            0.21 &                        0.43 &                              1.00 \\
-           \textsc{jump3r} &             4196 &                                    17 &                3 &                                         5 &                         2 &                         4 &                                  2.80 &            0.19 &                        0.35 &                              0.69 \\
-            \textsc{kanzi} &             4112 &                                    26 &                5 &                                        12 &                         3 &                         8 &                                  5.60 &            0.29 &                        0.12 &                              0.28 \\
-            \textsc{lrzip} &              191 &                                    12 &                5 &                                        10 &                         4 &                         6 &                                  4.60 &            0.03 &                        0.10 &                              0.47 \\
-             \textsc{x264} &             3113 &                                    26 &                5 &                                         5 &                         1 &                         4 &                                  2.20 &            0.18 &                        0.34 &                              1.00 \\
-               \textsc{xz} &             1999 &                                    34 &                5 &                                         8 &                         2 &                         6 &                                  3.80 &            0.16 &                        0.27 &                              0.79 \\
-               \textsc{z3} &             1010 &                                    13 &                4 &                                         2 &                         2 &                         2 &                                  2.00 &            0.00 &                        0.25 &                              1.00 \\
+\textsc{batik} & 1919 & 11 & 4 & 3 & 1 & 3 & 2.00 & 0.04 & 0.28 & 1.00 \\
+\textsc{dconvert} & 6764 & 18 & 5 & 8 & 3 & 5 & 4.40 & 0.14 & 0.34 & 1.00 \\
+\textsc{h2} & 1954 & 16 & 4 & 3 & 1 & 3 & 1.75 & 0.21 & 0.43 & 1.00 \\
+\textsc{jump3r} & 4196 & 16 & 3 & 5 & 2 & 4 & 2.67 & 0.19 & 0.35 & 0.69 \\
+\textsc{kanzi} & 4112 & 25 & 5 & 12 & 3 & 8 & 5.60 & 0.29 & 0.12 & 0.28 \\
+\textsc{x264} & 3113 & 25 & 5 & 5 & 1 & 4 & 2.20 & 0.18 & 0.34 & 1.00 \\
+\textsc{xz} & 1999 & 33 & 5 & 8 & 2 & 6 & 3.80 & 0.16 & 0.27 & 0.79 \\
+\textsc{z3} & 1010 & 12 & 4 & 2 & 2 & 2 & 2.00 & 0.00 & 0.25 & 1.00 \\
 \bottomrule
 \end{tabular}

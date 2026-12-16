@@ -1,4 +1,4 @@
 method_a,method_b,n,median_a,median_b,statistic,p,rank_biserial,p_holm,significant
-\textsc{Linear},\textsc{Stepwise}$_\emptyset$,16,26.0,6.075,0.0,3.0517578125e-05,1.0,9.1552734375e-05,True
-\textsc{Linear},\textsc{SD-Guided}$_\emptyset$,16,26.0,4.87,0.0,3.0517578125e-05,1.0,9.1552734375e-05,True
-\textsc{Stepwise}$_\emptyset$,\textsc{SD-Guided}$_\emptyset$,16,6.075,4.87,7.0,0.0017483601299792427,0.8897058823529411,0.0017483601299792427,True
+\textsc{Main Effects},\textsc{Stepwise-Interactions}$_\emptyset$,16,25.5,6.075,0.0,3.0517578125e-05,1.0,9.1552734375e-05,True
+\textsc{Main Effects},\textsc{Stepwise-Subspaces}$_\emptyset$,16,25.5,4.87,0.0,3.0517578125e-05,1.0,9.1552734375e-05,True
+\textsc{Stepwise-Interactions}$_\emptyset$,\textsc{Stepwise-Subspaces}$_\emptyset$,16,6.075,4.87,7.0,0.0017483601299792427,0.8897058823529411,0.0017483601299792427,True

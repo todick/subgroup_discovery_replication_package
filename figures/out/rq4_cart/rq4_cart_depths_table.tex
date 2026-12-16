@@ -1,0 +1,15 @@
+\begin{tabular}{lrrrr}
+\toprule
+Method & $R^2$ & RMSE & MAE & \#Terms \\
+\midrule
+\textsc{Stepwise-Interactions} & 0.90 & 19.03 & 13.26 & 6.33 \\
+\textsc{Stepwise-Subspaces} & 0.92 & 15.01 & 10.40 & 5.17 \\
+\midrule
+\textsc{CART}, depth chosen on validation set & \textbf{0.93} & 12.33 & 7.75 & 27.54 \\
+\textsc{CART}, depth $\leq 1$ & 0.45 & 52.32 & 36.15 & \textbf{2.00} \\
+\textsc{CART}, depth $\leq 2$ & 0.73 & 33.74 & 22.01 & 4.00 \\
+\textsc{CART}, depth $\leq 3$ & 0.87 & 22.58 & 14.65 & 8.00 \\
+\textsc{CART}, depth $\leq 4$ & 0.91 & 16.20 & 10.32 & 15.89 \\
+\textsc{CART}, depth $\leq 5$ & \textbf{0.93} & \textbf{12.32} & \textbf{7.72} & 31.41 \\
+\bottomrule
+\end{tabular}
