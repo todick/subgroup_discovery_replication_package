@@ -27,6 +27,7 @@ from plot_config import system_names
 from stats_utils import compare_methods, write_stats_table
 
 sys.path.insert(0, "./")
+from src.config import Config_RQ4  # noqa: E402
 from src.loaders.datasets import load as load_dataset  # noqa: E402
 
 init_plot_style(style="whitegrid", font_weight="bold", axes_linewidth=0.5)
@@ -494,7 +495,7 @@ def stats_command():
 
 # Supplement: CART with each maximum depth (results/RQ4/cart_depth<d>) and with the depth chosen
 # on the validation set (results/RQ4/cart), against the two stepwise approaches of the paper.
-CART_DEPTHS = range(1, 6)
+CART_DEPTHS = Config_RQ4().cart_depths
 CART_DEPTH_METHODS = [f"cart_depth{depth}" for depth in CART_DEPTHS]
 CART_COMPARED = ["stepwise_empty", "sd_guided_empty", "cart", *CART_DEPTH_METHODS]
 CART_NAMES = {

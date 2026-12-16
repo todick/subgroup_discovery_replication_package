@@ -44,3 +44,22 @@ class Config_RQ3:
             return bij.Compose([bij.Spline(count_bins=12), bij.Spline(count_bins=12)])
         self.flow_gen = flow_gen
         self.n_rules = 5
+
+class Config_RQ4:
+    def __init__(self):
+        # Stepwise-Subspaces: beam search with mean shift (BS-mu) on the model errors
+        self.alpha = 0.5
+        self.ncutpoints = 20
+        self.sd_depth = 5
+        self.beam_width = 40
+        self.n_subgroups = 5
+        self.top_k_per_direction = 1
+        self.iterations = 10
+        self.epsilon = 0.01
+        # Stepwise-Interactions
+        self.max_interaction_order = 5
+        self.stepwise_margin = 0.01
+        self.stepwise_threshold = 0.01
+        self.stepwise_backward_pruning = False
+        # CART: fitted with each maximum depth, keeping the one with the best validation R2
+        self.cart_depths = range(1, 6)

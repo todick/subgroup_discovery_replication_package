@@ -10,7 +10,6 @@ import os
 import sys
 import time
 from argparse import ArgumentParser
-from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
@@ -22,6 +21,7 @@ from sklearn.model_selection import train_test_split
 sys.path.insert(0, "./")
 
 from src.cart import fit_cart_model, predict_cart
+from src.config import Config_RQ4
 from src.loaders.datasets import load
 from src.sd_guided_fs import apply_selected_rules, build_sd_features
 from src.stepwise_fs import predict_stepwise, stepwise_learning
@@ -37,17 +37,9 @@ METRICS = {
     "mae": mean_absolute_error,
 }
 
-# Work-in-progress settings; move to src/config.py once they are final.
-SD_CONFIG = SimpleNamespace(alpha=0.5, ncutpoints=20, sd_depth=5, beam_width=40)
-SD_EPSILON = 0.01
-SD_N_SUBGROUPS = 5
-SD_TOP_K_PER_DIRECTION = 1
-STEPWISE_MARGIN = 0.01
-STEPWISE_THRESHOLD = 0.01
-STEPWISE_BACKWARD_PRUNING = False
-# CART is fitted with each maximum depth and keeps the one with the best validation R²,
-# like the stepwise methods, which also use the validation set to choose their model.
-CART_DEPTHS = range(1, 6)
+# Settings of the RQ4 methods (src/config.py)
+config = Config_RQ4()
+CART_DEPTHS = config.cart_depths
 
 
 # Each run_* function fits one method and returns:
@@ -85,11 +77,11 @@ def run_sd_guided(splits, target, features, args, start_empty):
         splits["train"],
         splits["validation"],
         target,
-        sd_config=SD_CONFIG,
+        sd_config=config,
         iterations=args.iterations,
-        epsilon=SD_EPSILON,
-        n_subgroups=SD_N_SUBGROUPS,
-        top_k_per_direction=SD_TOP_K_PER_DIRECTION,
+        epsilon=config.epsilon,
+        n_subgroups=config.n_subgroups,
+        top_k_per_direction=config.top_k_per_direction,
         start_empty=start_empty,
     )
     cols = result.feature_cols
@@ -107,10 +99,13 @@ def run_sd_guided(splits, target, features, args, start_empty):
         "coefficients": sklearn_coefficients(model, cols),
         "start_empty": start_empty,
         "max_iterations": args.iterations,
-        **vars(SD_CONFIG),
-        "epsilon": SD_EPSILON,
-        "n_subgroups": SD_N_SUBGROUPS,
-        "top_k_per_direction": SD_TOP_K_PER_DIRECTION,
+        "alpha": config.alpha,
+        "ncutpoints": config.ncutpoints,
+        "sd_depth": config.sd_depth,
+        "beam_width": config.beam_width,
+        "epsilon": config.epsilon,
+        "n_subgroups": config.n_subgroups,
+        "top_k_per_direction": config.top_k_per_direction,
     }
     return predictions, info, result.history
 
@@ -121,11 +116,11 @@ def run_stepwise(splits, target, features, args, start_empty):
         splits["validation"],
         target=target,
         max_interaction_order=args.max_interaction_order,
-        margin=STEPWISE_MARGIN,
-        threshold=STEPWISE_THRESHOLD,
+        margin=config.stepwise_margin,
+        threshold=config.stepwise_threshold,
         random_seed=args.seed,
         start_empty=start_empty,
-        backward_pruning=STEPWISE_BACKWARD_PRUNING,
+        backward_pruning=config.stepwise_backward_pruning,
     )
     predictions = {
         name: predict_stepwise(df, model, selected) for name, df in splits.items()
@@ -139,9 +134,9 @@ def run_stepwise(splits, target, features, args, start_empty):
         ),
         "start_empty": start_empty,
         "max_interaction_order": args.max_interaction_order,
-        "margin": STEPWISE_MARGIN,
-        "threshold": STEPWISE_THRESHOLD,
-        "backward_pruning": STEPWISE_BACKWARD_PRUNING,
+        "margin": config.stepwise_margin,
+        "threshold": config.stepwise_threshold,
+        "backward_pruning": config.stepwise_backward_pruning,
     }
     return predictions, info, None
 
@@ -258,8 +253,8 @@ if __name__ == "__main__":
     parser.add_argument('--last_seed', type=int, default=None,
                         help="Run all seeds from --seed to --last_seed in one process, loading the data once")
     parser.add_argument('--method', type=str, default="sd_guided", choices=METHODS)
-    parser.add_argument('--iterations', type=int, default=10)
-    parser.add_argument('--max_interaction_order', type=int, default=5)
+    parser.add_argument('--iterations', type=int, default=config.iterations)
+    parser.add_argument('--max_interaction_order', type=int, default=config.max_interaction_order)
     parser.add_argument('--target', type=str, default=None,
                         help="Override the measurement target; VP9 defaults to ElapsedTime")
     args = parser.parse_args()

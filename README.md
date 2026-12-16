@@ -1,19 +1,31 @@
 # Finding Exceptional Software Configuration Subspaces with Subgroup Discovery
 
-This repository contains supplementary material for the paper "Finding Exceptional Software Configuration Subspaces with Subgroup Discovery" submitted to ICSE 2027. 
-
-## Adjustments Following the Rebuttal
-We added statistical tests for all experiments for RQ1 and RQ2. The corresponding scripts and results can be found in the ```figures``` and ```figures/out/stats``` folders. All results included prior to the rebuttal remain unchanged.
+This repository contains supplementary material for the paper "Finding Exceptional Software Configuration Subspaces with Subgroup Discovery".
 
 ## Running Subgroup Discovery
 All datasets, subgroup discovery methods and experiment scripts needed to replicate our evaluation are provided in this repository. The required Python packages are listed in the ```requirements.txt``` file.
 
 The ```run.ipynb``` Jupyter Notebook can be used to try various subgroup discovery methods on the data used in the paper.
 
+We used Python 3.11 and 3.12. Run the tests with ```python -m pytest tests```.
+
+## Reproducing the Results
+Each experiment script runs one method on one subject system for one seed, e.g.,
+```
+python experiments/rq1/number_of_subgroups.py workload batik --method syflow --seed 0
+```
+Results are written per seed to ```results/<RQ>/...```. Merge them into one file per system with ```python scripts/concat_csvs.py results/<RQ> --cleanup```. The scripts in ```figures``` then generate all figures, tables, and statistical tests in ```figures/out```, e.g., ```python figures/rq1.py plot-number-of-subgroups```, ```python figures/rq3.py stats-tables```, or ```python figures/rq4.py table```. Run all scripts from the repository root; ```--help``` lists the commands of a script.
+
+To run all seeds of an experiment on a SLURM cluster, use ```scripts/job_submitter.py```, which submits one array job per experiment, method, and dataset:
+```
+python scripts/job_submitter.py rq1/number_of_subgroups workload -m syflow
+```
+Run it with ```--help``` for time limits, memory, and further options, and with ```--dry-run``` to only write the job file.
+
 ## Folder Structure
 
 - *data*
-  Performance measurements collected by Mühlbauer et al. and Kaltenecker et al.
+  Performance measurements collected by Mühlbauer et al. ([artifact](https://zenodo.org/records/7504284)) and Kaltenecker et al. ([artifact](https://github.com/se-passau/Distance-Based_Data))
 - *experiments*
   An individual script for each experiment conducted in the paper
 - *figures*
