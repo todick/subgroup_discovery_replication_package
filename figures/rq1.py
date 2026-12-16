@@ -695,7 +695,7 @@ def plot_number_of_predicates_avg(full_mode):
         markers=method_markers,
         palette=color_palette,
         alpha=0.7,
-        s=22,
+        s=14,
         ax=ax,
         linewidth=MARKERLINEWIDTH,
         legend=False,
@@ -727,7 +727,7 @@ def plot_number_of_predicates_avg(full_mode):
     legend_handles = []
     for j, method in enumerate(method_names):
         legend_handles.append(Line2D([0], [0], marker=method_markers[j], color=color_palette[j], 
-                                    linestyle='--', linewidth=1.0, markersize=4.5,
+                                    linestyle='--', linewidth=1.0, markersize=3.6,
                                     markerfacecolor=(*color_palette[j], 0.7),
                                     markeredgecolor=darken_color(color_palette[j]), markeredgewidth=0.4))
     

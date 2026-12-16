@@ -273,6 +273,105 @@ def plot_scalability_samples(with_cart):
     plot_scalability("scalability_samples/workload", "n_samples")
 
 
+SCALABILITY_TIMEOUT = 7200  # seconds, the time limit stated in the paper
+SCALABILITY_RUNS = 100
+
+
+def scalability_summary(experiment_path, target_column):
+    """Per method and size: median runtime and percentage of identified subspaces over all runs.
+    A run that is missing or exceeds the time limit counts as a timeout: not identified, and
+    with the time limit as its runtime."""
+    df = load_experiment_results_multi_method(experiment_path, methods)
+    rows = []
+    for method in method_names:
+        for size in sorted(df[target_column].unique()):
+            runs = df[(df["method"] == method) & (df[target_column] == size)]
+            finished = runs[runs["runtime"] <= SCALABILITY_TIMEOUT]
+            runtimes = list(finished["runtime"]) + [SCALABILITY_TIMEOUT] * (SCALABILITY_RUNS - len(finished))
+            rows.append({
+                "method": method,
+                "size": size,
+                "runtime": float(np.median(runtimes)),
+                "identified": 100 * (finished["f1"] == 1.0).sum() / SCALABILITY_RUNS,
+            })
+    return pd.DataFrame(rows)
+
+
+@cli.command()
+def plot_scalability():
+    """Paper figure: runtime and identified subspaces when scaling configurations and options."""
+    configure_plot_settings(False)
+    color_palette = sns.color_palette(COLOR_PALETTE, len(method_names))
+    method_markers = get_method_markers(method_names)
+    experiments = [
+        ("scalability_samples/workload", "n_samples", "$|\\CMcal{C}|$", "Configurations"),
+        ("scalability_features/workload", "n_features", "$|\\CMcal{O}|$", "Options"),
+    ]
+    # Runtime and identified subspaces for scaling configurations (left) and options (right)
+    fig, axes = plt.subplots(1, 4, figsize=(TEXTWIDTH, 1.55), squeeze=False)
+    axes = axes[0]
+
+    for index, (path, target_column, x_label, title) in enumerate(experiments):
+        summary = scalability_summary(path, target_column)
+        runtime_ax, identified_ax = axes[2 * index], axes[2 * index + 1]
+        for method_index, method in enumerate(method_names):
+            points = summary[summary["method"] == method].sort_values("size")
+            # Runtime: stop after the first size whose median run times out
+            timed_out = points["runtime"] >= SCALABILITY_TIMEOUT
+            if timed_out.any():
+                points_runtime = points.loc[: timed_out.idxmax()]
+            else:
+                points_runtime = points
+            for ax, data, column in [(runtime_ax, points_runtime, "runtime"), (identified_ax, points, "identified")]:
+                ax.plot(data["size"], data[column], color=color_palette[method_index], linestyle="--",
+                        linewidth=1.0, alpha=0.5)
+                ax.scatter(data["size"], data[column], marker=method_markers[method_index], s=14,
+                           color=(*color_palette[method_index], 0.7),
+                           edgecolors=darken_color(color_palette[method_index]),
+                           linewidths=MARKERLINEWIDTH, alpha=0.7, zorder=3)
+
+        runtime_ax.axhline(SCALABILITY_TIMEOUT, color="gray", linestyle=":", linewidth=1.0)
+        runtime_ax.set_yscale("log")
+        runtime_ax.set_ylim(0.5, 2.5 * SCALABILITY_TIMEOUT)
+        runtime_ax.set_yticks([1, 100, 10000])
+        runtime_ax.set_ylabel("Runtime (s)", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
+        identified_ax.set_ylim(0, 110)
+        identified_ax.set_yticks([0, 50, 100])
+        identified_ax.set_ylabel("\\% Identified", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
+        for ax in (runtime_ax, identified_ax):
+            ax.set_xscale("log")
+            ax.set_xlabel(x_label, fontsize=PAPER_LABELFONTSIZE, labelpad=1)
+            ax.tick_params(axis="x", which="both", labelsize=PAPER_TICKFONTSIZE, bottom=True, width=0.5, length=3, pad=2)
+            ax.tick_params(axis="x", which="minor", length=1.5)
+            ax.tick_params(axis="y", which="both", labelsize=PAPER_TICKFONTSIZE, left=True, width=0.5, length=3, pad=2)
+            ax.tick_params(axis="y", which="minor", left=False)
+            ax.spines["top"].set_visible(False)
+            ax.spines["right"].set_visible(False)
+            ax.spines["left"].set_color("black")
+            ax.spines["bottom"].set_color("black")
+            ax.grid(visible=True, which="major", linestyle="--", linewidth=0.5, alpha=0.7)
+
+    legend_handles = [
+        Line2D([0], [0], marker=method_markers[j], color=color_palette[j], linestyle="--", linewidth=1.0,
+               markersize=3.6, markerfacecolor=(*color_palette[j], 0.7),
+               markeredgecolor=darken_color(color_palette[j]), markeredgewidth=0.5)
+        for j in range(len(method_names))
+    ]
+    plt.subplots_adjust(left=0.07, right=0.99, top=0.75, bottom=0.21, wspace=0.55)
+    # One title per pair of panels, like the panel titles of the sampling figure
+    for index, (*_, title) in enumerate(experiments):
+        left, right = axes[2 * index].get_position(), axes[2 * index + 1].get_position()
+        fig.text((left.x0 + right.x1) / 2, left.y1 + 0.025, f"Scaling {title.lower()}", ha="center",
+                 va="bottom", fontsize=PAPER_LABELFONTSIZE)
+    # Legend on top, centered over all panels
+    fig.legend(legend_handles, method_names, fontsize=PAPER_LEGENDFONTSIZE, loc="lower center",
+               bbox_to_anchor=((axes[0].get_position().x0 + axes[-1].get_position().x1) / 2, 0.89),
+               ncol=len(method_names), handletextpad=0.3, handlelength=1.8, columnspacing=1.2,
+               borderaxespad=0, frameon=False)
+    save_paper_figure(fig, get_output_path("rq2_scalability.pdf"))
+    plt.close(fig)
+
+
 @cli.command()
 @click.option("--with-cart", is_flag=True, default=False, help="Include CART and write output to figures/out/rq1_rq2_full.")
 def plot_sampling(with_cart):
@@ -780,7 +879,7 @@ def plot_sampling_avg(with_cart):
             markers=method_markers,
             palette=color_palette,
             alpha=0.7,
-            s=22,
+            s=14,
             ax=ax,
             linewidth=MARKERLINEWIDTH,
         )
@@ -901,7 +1000,7 @@ def plot_sampling_avg(with_cart):
         legend_handles_custom = []
         for j, method in enumerate(method_names):
             legend_handles_custom.append(Line2D([0], [0], marker=method_markers[j], color=color_palette[j], 
-                                        linestyle='--', linewidth=1.0, markersize=4.5,
+                                        linestyle='--', linewidth=1.0, markersize=3.6,
                                         markerfacecolor=(*color_palette[j], 0.7),
                                         markeredgecolor=darken_color(color_palette[j]), markeredgewidth=0.5))
         
@@ -928,8 +1027,8 @@ def plot_sampling_avg(with_cart):
 def stats_scalability(experiment_path, target_column):
     """Kendall's tau-b trend tests for identification and runtime, with seeds as the unit.
 
-    Missing runs (timeouts) count as not identified with the timeout as runtime, matching
-    plot_scalability.
+    Missing runs and runs over the time limit count as not identified with the time limit as
+    runtime, matching plot_scalability.
     """
     df = load_experiment_results_multi_method(experiment_path, methods)
     levels = sorted(df[target_column].unique())
@@ -942,8 +1041,9 @@ def stats_scalability(experiment_path, target_column):
         .reindex(grid)
         .reset_index()
     )
-    df["identified"] = (df["f1"] == 1.0) * 100.0
-    df["runtime"] = df["runtime"].fillna(14400)
+    # Runs over the time limit count as timeouts, as in plot_scalability
+    df["runtime"] = df["runtime"].fillna(SCALABILITY_TIMEOUT).clip(upper=SCALABILITY_TIMEOUT)
+    df["identified"] = ((df["f1"] == 1.0) & (df["runtime"] < SCALABILITY_TIMEOUT)) * 100.0
 
     name = experiment_path.split("/")[0]
     identified = kendall_trend_per_method(df, method_names, target_column, "identified")
