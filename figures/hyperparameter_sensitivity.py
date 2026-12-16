@@ -1,4 +1,4 @@
-﻿import click
+import click
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
 import numpy as np
@@ -17,7 +17,12 @@ from plot_config import (
     XLABELPAD,
     YLABELPAD,
     MARKERLINEWIDTH,
+    PAPER_LABELFONTSIZE,
+    PAPER_LEGENDFONTSIZE,
+    PAPER_TICKFONTSIZE,
+    TEXTWIDTH,
     init_plot_style,
+    save_paper_figure,
     load_experiment_results,
     darken_color,
 )
@@ -40,7 +45,7 @@ METHOD_MARKERS = {
     "\\textsc{Syflow}": "X",
 }
 PARAM_LABELS = {
-    "alpha": r"$\alpha$",
+    "alpha": r"$\gamma$",
     "beam_width": "Beam Width",
     "rsd_min_support": r"Min.\ Support",
     "lambd": r"$\lambda$",
@@ -76,7 +81,7 @@ def load_hyperparameter_data():
 
 
 def fmt_tick(v):
-    """Format a param value as a clean string (e.g. 20.0 â†’ '20', 0.025 â†’ '0.025')."""
+    """Format a param value as a clean string (e.g. 20.0 -> '20', 0.025 -> '0.025')."""
     if v == int(v):
         return str(int(v))
     return str(v)
@@ -89,133 +94,82 @@ def cli():
 
 @cli.command()
 def plot_sensitivity():
-    """Plot hyperparameter sensitivity as lineplots, one subplot per hyperparameter."""
+    """Plot hyperparameter sensitivity, one panel per hyperparameter and one figure per number of seeded subspaces."""
     df = load_hyperparameter_data()
     if df.empty:
         print("No data found.")
         return
+    # RSD's beam width is not exposed by its implementation (src/methods.py), so the sweep has no effect
+    df = df[~((df["method"] == METHOD_NAME_MAP["rsd"]) & (df["param_name"] == "beam_width"))]
 
     df["mean_f1"] = df[["f1_0", "f1_1", "f1_2"]].sum(axis=1) / df["n_groups"]
-
     agg_df = (
         df.groupby(["method", "param_name", "param_value", "n_groups"], observed=True, as_index=False)
-        .agg(mean_f1=("mean_f1", "mean"), std_f1=("mean_f1", "std"))
+        .agg(mean_f1=("mean_f1", "mean"))
     )
-    agg_df["std_f1"] = agg_df["std_f1"].fillna(0)
 
     params = [p for p in PARAM_ORDER if p in agg_df["param_name"].unique()]
     method_names = [METHOD_NAME_MAP[m] for m in DEFAULT_METHODS]
     color_palette = sns.color_palette(COLOR_PALETTE, len(method_names))
     method_colors = dict(zip(method_names, color_palette))
-
     output_dir.mkdir(parents=True, exist_ok=True)
 
     for n_groups in sorted(agg_df["n_groups"].unique()):
         ng_df = agg_df[agg_df["n_groups"] == n_groups]
-
-        n_params = len(params)
-        fig_width = max(6.0, 2.4 * n_params)
-        fig_height = 2.2
-        fig, axes = plt.subplots(1, n_params, figsize=(fig_width, fig_height), squeeze=False, sharey=True)
-        axes = axes.flatten()
-
-        legend_handles = {}
+        fig, axes = plt.subplots(1, len(params), figsize=(TEXTWIDTH, 1.3), squeeze=False, sharey=True)
+        axes = axes[0]
 
         for i, param in enumerate(params):
             ax = axes[i]
             param_df = ng_df[ng_df["param_name"] == param]
-            methods_present = [m for m in method_names if m in param_df["method"].unique()]
             x_vals = sorted(param_df["param_value"].unique())
             categorical = param in PARAM_CATEGORICAL
             x_positions = list(range(len(x_vals))) if categorical else x_vals
 
-            for method in methods_present:
+            for method in [m for m in method_names if m in set(param_df["method"])]:
                 method_df = param_df[param_df["method"] == method].sort_values("param_value")
                 color = method_colors[method]
-                marker = METHOD_MARKERS[method]
                 xs = [x_positions[x_vals.index(v)] for v in method_df["param_value"]] if categorical else method_df["param_value"]
-                ax.errorbar(
-                    xs,
-                    method_df["mean_f1"],
-                    yerr=method_df["std_f1"],
-                    color=color,
-                    marker=marker,
-                    markersize=5,
-                    linewidth=1.2,
-                    markeredgecolor=darken_color(color),
-                    markeredgewidth=MARKERLINEWIDTH,
-                    markerfacecolor=(*color, 0.7),
-                    elinewidth=0.7,
-                    capsize=2.5,
-                    capthick=0.7,
-                    ecolor=darken_color(color),
-                    label=method,
-                )
-                if method not in legend_handles:
-                    legend_handles[method] = Line2D(
-                        [0], [0],
-                        marker=marker,
-                        color=color,
-                        linewidth=1.2,
-                        markersize=5,
-                        markerfacecolor=(*color, 0.7),
-                        markeredgecolor=darken_color(color),
-                        markeredgewidth=MARKERLINEWIDTH,
-                    )
+                ax.plot(xs, method_df["mean_f1"], color=color, linestyle="--", linewidth=1.0, alpha=0.5)
+                ax.scatter(xs, method_df["mean_f1"], marker=METHOD_MARKERS[method], s=14, color=(*color, 0.7),
+                           edgecolors=darken_color(color), linewidths=MARKERLINEWIDTH, alpha=0.7, zorder=3)
 
             if param in PARAM_LOGSCALE:
                 ax.set_xscale("log")
-                ax.set_xticks(x_vals)
-                ax.set_xticklabels([fmt_tick(v) for v in x_vals], fontsize=TICKFONTSIZE - 1)
                 ax.xaxis.set_minor_locator(plt.NullLocator())
-            elif categorical:
-                ax.set_xticks(x_positions)
-                ax.set_xticklabels([fmt_tick(v) for v in x_vals], fontsize=TICKFONTSIZE - 1)
-            else:
-                ax.set_xticks(x_vals)
-                ax.set_xticklabels([fmt_tick(v) for v in x_vals], fontsize=TICKFONTSIZE - 1)
-
+            ax.set_xticks(x_positions)
+            ax.set_xticklabels([fmt_tick(v) for v in x_vals])
             if param in RQ1_DEFAULTS:
                 default_val = RQ1_DEFAULTS[param]
                 xline = x_positions[x_vals.index(default_val)] if categorical else default_val
-                ax.axvline(xline, color="black", linestyle="--", linewidth=0.9, alpha=0.6, zorder=0)
+                ax.axvline(xline, color="gray", linestyle=":", linewidth=1.0, zorder=0)
 
-            ax.set_xlabel(PARAM_LABELS.get(param, param), fontsize=LABELFONTSIZE, labelpad=XLABELPAD)
-            ax.set_ylabel("Mean F1" if i == 0 else "", fontsize=LABELFONTSIZE, labelpad=YLABELPAD)
+            ax.set_xlabel(PARAM_LABELS.get(param, param), fontsize=PAPER_LABELFONTSIZE, labelpad=1)
+            ax.set_ylabel("Mean F1" if i == 0 else "", fontsize=PAPER_LABELFONTSIZE, labelpad=2)
             ax.set_ylim(0, 1.05)
             ax.set_yticks([0, 0.5, 1.0])
-            ax.tick_params(axis="x", labelsize=TICKFONTSIZE - 1, bottom=True, width=0.5, length=3)
-            ax.tick_params(axis="y", labelsize=TICKFONTSIZE, left=True, width=0.5, length=3)
+            ax.tick_params(axis="x", labelsize=PAPER_TICKFONTSIZE - 1, bottom=True, width=0.5, length=3, pad=2)
+            ax.tick_params(axis="y", labelsize=PAPER_TICKFONTSIZE, left=True, width=0.5, length=3, pad=2)
             ax.spines["top"].set_visible(False)
             ax.spines["right"].set_visible(False)
             ax.spines["left"].set_color("black")
             ax.spines["bottom"].set_color("black")
             ax.grid(visible=True, which="major", linestyle="--", linewidth=0.5, alpha=0.7)
 
-        rq1_handle = Line2D([0], [0], color="black", linestyle="--", linewidth=0.9, alpha=0.6)
-        leg_handles = [legend_handles[m] for m in method_names if m in legend_handles] + [rq1_handle]
-        leg_labels = [m for m in method_names if m in legend_handles] + ["Values for RQ1 \& RQ2"]
-
-        fig.legend(
-            leg_handles,
-            leg_labels,
-            fontsize=LEGENDFONTSIZE,
-            loc="upper center",
-            ncol=len(leg_handles),
-            bbox_to_anchor=(0.5, 1.04),
-            edgecolor="white",
-            handletextpad=0.3,
-            borderaxespad=0.3,
-            columnspacing=1.2,
-            handlelength=1.2,
-        )
-
-        plt.tight_layout()
-        plt.subplots_adjust(top=0.84, wspace=0.18)
-
+        leg_handles = [
+            Line2D([0], [0], marker=METHOD_MARKERS[m], color=method_colors[m], linestyle="--", linewidth=1.0,
+                   markersize=3.6, markerfacecolor=(*method_colors[m], 0.7),
+                   markeredgecolor=darken_color(method_colors[m]), markeredgewidth=0.5)
+            for m in method_names
+        ] + [Line2D([0], [0], color="gray", linestyle=":", linewidth=1.0)]
+        leg_labels = method_names + ["Setting in the paper"]
+        plt.subplots_adjust(left=0.08, right=0.99, top=0.80, bottom=0.27, wspace=0.12)
+        fig.legend(leg_handles, leg_labels, fontsize=PAPER_LEGENDFONTSIZE, loc="lower center",
+                   bbox_to_anchor=((axes[0].get_position().x0 + axes[-1].get_position().x1) / 2, 0.86),
+                   ncol=len(leg_handles), handletextpad=0.3, handlelength=1.8, columnspacing=1.0,
+                   borderaxespad=0, frameon=False)
         out_path = output_dir / f"hyperparameter_sensitivity_n{n_groups}.pdf"
-        plt.savefig(out_path, dpi=300, bbox_inches="tight", format="pdf")
-        plt.savefig(out_path.with_suffix(".png"), dpi=300, bbox_inches="tight", format="png")
+        save_paper_figure(fig, out_path)
         plt.close(fig)
         print(f"Saved to {out_path}")
 
